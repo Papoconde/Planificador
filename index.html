@@ -659,10 +659,14 @@ function card(o,hora,sinTick,drag){
     <div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a>
     <div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}${o.pr?`<span class="pill" style="background:${PRC[o.pr]||'#efefed'}22">${esc(o.pr)}</span>`:''}${hora&&o.fr?`<span class="pill">🕒 ${esc(o.fr)}</span>`:''}</div></div></div>`;
 }
+/* sin guion = la página de la idea está vacía; al escribir el guion, la marca desaparece sola */
+const sinGuion=o=>!(o.cu||'').trim();
+/* dentro de «Por grabar», primero las que no tienen guion */
+const ordRedes=(rs,p)=>p==='Por grabar'?rs.slice().sort((a,b)=>(sinGuion(b)?1:0)-(sinGuion(a)?1:0)):rs;
 function redCard(o){
   return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
     <a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a>
-    <div class="meta">${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
+    <div class="meta">${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
 
@@ -813,10 +817,10 @@ function redesHtml(){
   let body;
   if(redesView==='tabla'){
     body=`<div class="thead"><span>Tarea</span><span>Progreso</span><span>Formato</span><span>Publicación</span></div>`+
-      (L.pr.filter(p=>showIdeas||p!=='Idea').map(p=>{const rs=redes.filter(o=>o.pr===p);if(!rs.length)return '';return `<div class="grp"><span class="dot" style="background:${PRC[p]}"></span>${PRI[p]} ${p} <span class="mut">${rs.length}</span></div>`+rs.map(o=>`<div class="trow" style="border-left:4px solid ${PRC[p]}"><a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a><div>${selInl(o,'pr',L.pr)}</div><div>${o.f?`<span class="pill">${esc(o.f)}</span>`:'<span class="mut">—</span>'}</div><div class="mut">${esc(fmtD(o.pu))||'—'}</div></div>`).join('')}).join('')||'<p class="mut">Sin vídeos.</p>');
+      (L.pr.filter(p=>showIdeas||p!=='Idea').map(p=>{const rs=ordRedes(redes.filter(o=>o.pr===p),p);if(!rs.length)return '';return `<div class="grp"><span class="dot" style="background:${PRC[p]}"></span>${PRI[p]} ${p} <span class="mut">${rs.length}</span></div>`+rs.map(o=>`<div class="trow" style="border-left:4px solid ${PRC[p]}"><a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a><div>${selInl(o,'pr',L.pr)}</div><div>${o.f?`<span class="pill">${esc(o.f)}</span>`:'<span class="mut">—</span>'}</div><div class="mut">${esc(fmtD(o.pu))||'—'}</div></div>`).join('')}).join('')||'<p class="mut">Sin vídeos.</p>');
   } else {
     body=`<div class="kanban">${L.pr.map(col=>{
-      const items=redes.filter(o=>o.pr===col && (col!=='Subido'||(o.pu&&o.pu.slice(0,7)===ymd(hoyD).slice(0,7)))).sort((a,b)=>col==='Subido'?(b.pu||'').localeCompare(a.pu||''):0);
+      const items=ordRedes(redes.filter(o=>o.pr===col && (col!=='Subido'||(o.pu&&o.pu.slice(0,7)===ymd(hoyD).slice(0,7)))).sort((a,b)=>col==='Subido'?(b.pu||'').localeCompare(a.pu||''):0),col);
       if(col==='Idea'&&!showIdeas)return '';
       const oculta=false;
       const btn='';
@@ -933,7 +937,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-46';
+const APP_VER='v-wiz-47';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
