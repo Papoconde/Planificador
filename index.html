@@ -933,7 +933,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-42';
+const APP_VER='v-wiz-43';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1051,7 +1051,8 @@ function pageHtml2(o){
   const g=gc(o.g);
   const ico=o.g==='Redes'?'🎬':o.g==='Personal'?'🏠':o.g==='WithDesign'?'🖌️':'🎓';
   const props=visibleKeys(o).filter(k=>k!=='cu').map(k=>propRow(o,P[k])).join('');
-  const chips=visibleKeys(o).filter(k=>!['g','t','cu','h','d','n'].includes(k)&&o[k]).map(k=>{const v=(k==='fl'||k==='di'||k==='pu')?fmtD(o[k]):o[k];return `<span class="pill">${esc(v)}</span>`}).join('');
+  const ocultaArriba=o.g==='Redes'?['g','t','cu','h','d','n','hs','pr','f','e','ty','p']:['g','t','cu','h','d','n'];
+  const chips=visibleKeys(o).filter(k=>!ocultaArriba.includes(k)&&o[k]).map(k=>{const v=(k==='fl'||k==='di'||k==='pu')?fmtD(o[k]):o[k];return `<span class="pill">${esc(v)}</span>`}).join('');
   return `<div class="page-wrap">
     <div class="pbar"><button class="btn" data-back>← Volver</button><div style="display:flex;gap:6px"><button class="btn" data-share="${o.id}" style="font-size:12px;padding:4px 9px">📤 Compartir</button><button class="btn" data-pedit style="font-size:12px;padding:4px 9px">✏️ Propiedades</button><button class="btn del" data-del="${o.id}">Borrar</button></div></div>
     <div class="cover pcov" style="background:linear-gradient(120deg,${g},${g}66);height:70px"></div>
