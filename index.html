@@ -662,11 +662,13 @@ function card(o,hora,sinTick,drag){
 /* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
 const sinGuion=o=>o.f==='Reel'&&!(o.cu||'').trim();
 /* dentro de «Por grabar», primero las que no tienen guion */
-const ordRedes=(rs,p)=>p==='Por grabar'?rs.slice().sort((a,b)=>(sinGuion(b)?1:0)-(sinGuion(a)?1:0)):rs;
+/* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
+const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
+const ordRedes=(rs,p)=>(p==='Idea'||p==='Subido')?rs:rs.slice().sort((a,b)=>((p==='Por grabar')?((sinGuion(b)?1:0)-(sinGuion(a)?1:0)):0)||((sinFecha(b)?1:0)-(sinFecha(a)?1:0)));
 function redCard(o){
   return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
     <a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a>
-    <div class="meta">${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
+    <div class="meta">${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
 
@@ -938,7 +940,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-52';
+const APP_VER='v-wiz-53';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
