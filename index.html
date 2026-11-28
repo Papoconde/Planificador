@@ -927,7 +927,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-39';
+const APP_VER='v-wiz-40';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -950,7 +950,7 @@ function semanaTabla(){
   const porDia=dias.map((nombre,i)=>{const d=new Date(mon+'T12:00:00');d.setDate(d.getDate()+i);const key=ymd(d);const tareas=rows.filter(x=>x.v===key);const evs=GCAL.filter(e=>e.d===key);if(key<ymd(hoyD)&&!tareas.length&&!evs.length)return '';
     const ents=[...evs.map(e=>({k:hk(e.h),html:`<div class="gev">📅 ${esc(e.t)} <span>${esc(e.h)}</span></div>`})),...tareas.map(x=>({k:hk(x.o.fr),html:card(x.o,true)}))].sort((a,b)=>a.k-b.k);
     const inner=ents.map(x=>x.html).join('')||'<span class="mut">Libre</span>';
-    return `<div class="wkday ${key<ymd(hoyD)?'past':''} ${key===ymd(hoyD)?'hoy':''}" data-day="${key}"><div class="wkhead"><b>${nombre}</b><span>${d.getDate()}</span></div>${key<ymd(hoyD)?`<details><summary class="wksum">${tareas.length} ${tareas.length===1?'tarea':'tareas'}</summary>${inner}</details>`:inner}</div>`}).join('');
+    return `<div class="wkday ${key<ymd(hoyD)?'past':''} ${key===ymd(hoyD)?'hoy':''}" data-day="${key}"><div class="wkhead"><b>${nombre}</b><span>${d.getDate()}</span></div>${key<ymd(hoyD)?`<details data-pk="${key}"${window.innerWidth>700&&!pastCerrados.has(key)?' open':''}><summary class="wksum">${tareas.length} ${tareas.length===1?'tarea':'tareas'}</summary>${inner}</details>`:inner}</div>`}).join('');
   return `<h1>🔔 Esta semana</h1><div class="sub">Del ${fmtD(mon)} al ${fmtD(sun)} · ${new Set(rows.map(x=>x.v)).size} días con tareas · ${rows.length} pendientes</div><div class="wkgrid">${porDia}</div>`;
 }
 function semanaTablaOld(){
@@ -1610,6 +1610,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-vcancel]')&&win
 
 /* deslizar a la derecha para completar una tarea (To Do y calendario) */
 /* calendario: al deslizar, el mes actual y el vecino (siguiente o anterior) se mueven juntos con el dedo; al soltar se asientan en uno de los dos */
+const pastCerrados=new Set();
+document.addEventListener('toggle',e=>{const t=e.target;if(!t||!t.matches||!t.matches('details[data-pk]'))return;if(t.open)pastCerrados.delete(t.dataset.pk);else pastCerrados.add(t.dataset.pk)},true);
 let calSw=null;
 const CAL_GAP=28; /* espacio invisible entre el mes actual y el vecino al deslizar */
 const calEl=()=>document.querySelector('#main .cal');
