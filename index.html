@@ -940,7 +940,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-54';
+const APP_VER='v-wiz-55';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1095,8 +1095,9 @@ let wdT=null;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest&&e.target.closest('[data-wdrag]');if(!el||el.closest('.kanban'))return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(wdT&&wdT.lift)return;
   const id=el.dataset.wdrag;
-  wdT={id,el,x:e.clientX,y:e.clientY,on:false,lift:false,day:null,t:null};
+  wdT={id,el,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,pid:e.pointerId,on:false,lift:false,day:null,t:null};
   wdT.t=setTimeout(()=>{if(wdT&&wdT.id===id){wdT.lift=true;el.classList.add('lift');document.body.classList.add('wdl');wdGhostOn(el,wdT.x,wdT.y)}},200);
 },{passive:true});
 /* Copia flotante compartida por Esta semana y Contenido Redes:
@@ -1158,7 +1159,8 @@ function wdGhostLand(target,cb){
   }
 }
 document.addEventListener('pointermove',e=>{
-  if(!wdT)return;
+  if(!wdT||e.pointerId!==wdT.pid)return;
+  wdT.cx=e.clientX;wdT.cy=e.clientY;
   const dx=e.clientX-wdT.x,dy=e.clientY-wdT.y;
   if(!wdT.lift){if(Math.hypot(dx,dy)>8){clearTimeout(wdT.t);wdT=null}return}
   wdT.on=true;wdGhostMove(e.clientX,e.clientY);
@@ -1167,7 +1169,7 @@ document.addEventListener('pointermove',e=>{
   if(d)d.classList.add('hot');wdT.day=d?d.dataset.day:null;
 },{passive:true});
 function wdEnd(e){
-  if(!wdT)return;const w=wdT;wdT=null;clearTimeout(w.t);if(w.lift)window.__swBlock=Date.now();
+  if(!wdT||(e&&e.pointerId!==wdT.pid))return;const w=wdT;wdT=null;clearTimeout(w.t);if(w.lift)window.__swBlock=Date.now();
   w.el.classList.remove('lift');w.el.style.opacity='';document.body.classList.remove('wdl');
   document.querySelectorAll('.wkday.hot').forEach(x=>x.classList.remove('hot'));
   if(!w.on){wdGhostOff();return}
@@ -1181,16 +1183,18 @@ document.addEventListener('touchmove',e=>{
   if(!e.cancelable||!lifted)return;
   e.preventDefault();
   /* con la tarjeta sujeta, el otro dedo desplaza la página */
-  if(e.touches.length>=2&&tdrag&&tdrag.cx!=null){
-    const o=[...e.touches].find(t=>Math.hypot(t.clientX-tdrag.cx,t.clientY-tdrag.cy)>30);
-    if(o){if(tdrag.oy!=null)window.scrollBy(0,tdrag.oy-o.clientY);tdrag.oy=o.clientY}else tdrag.oy=null;
+  const h=(wdT&&wdT.lift)?wdT:((typeof tdrag!=='undefined'&&tdrag&&tdrag.el.classList.contains('lift'))?tdrag:null);
+  if(e.touches.length>=2&&h&&h.cx!=null){
+    const o=[...e.touches].find(t=>Math.hypot(t.clientX-h.cx,t.clientY-h.cy)>30);
+    if(o){if(h.oy!=null)window.scrollBy(0,h.oy-o.clientY);h.oy=o.clientY}else h.oy=null;
   }
 },{passive:false});
 /* al mantener pulsada una tarjeta de Contenido Redes, que no arranque el arrastre nativo del navegador */
 document.addEventListener('dragstart',e=>{if(typeof tdrag!=='undefined'&&tdrag&&e.target.closest&&e.target.closest('[data-drag]')){e.preventDefault()}});
 document.addEventListener('contextmenu',e=>{if((wdT&&wdT.lift)||(e.target.closest&&e.target.closest('[data-wdrag]')))e.preventDefault()});
 document.addEventListener('pointerup',wdEnd);
-document.addEventListener('pointercancel',()=>{wdGhostOff();if(wdT){clearTimeout(wdT.t);wdT.el.classList.remove('lift');wdT.el.style.opacity='';document.body.classList.remove('wdl');wdT=null}document.querySelectorAll('.wkday.hot').forEach(x=>x.classList.remove('hot'))});
+document.addEventListener('touchend',e=>{if(!wdT||!wdT.cancelled||e.touches.length>0)return;wdEnd({clientX:wdT.cx,clientY:wdT.cy,pointerId:wdT.pid})});
+document.addEventListener('pointercancel',e=>{if(wdT&&wdT.lift&&e.pointerId===wdT.pid){wdT.cancelled=true;return}if(wdT&&wdT.lift)return;wdGhostOff();if(wdT){clearTimeout(wdT.t);wdT.el.classList.remove('lift');wdT.el.style.opacity='';document.body.classList.remove('wdl');wdT=null}document.querySelectorAll('.wkday.hot').forEach(x=>x.classList.remove('hot'))});
 function confirmBorrar(t,onOk){
   const n=esc((t||'esta tarea').trim());
   document.getElementById('confirmDel')?.remove();
