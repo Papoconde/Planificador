@@ -933,7 +933,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-44';
+const APP_VER='v-wiz-45';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1330,70 +1330,26 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){bodyEdit=false;render()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
-/* compartir la página de esta tarea como imagen (lo que se ve en pantalla): se genera en el propio dispositivo */
-function wrapTxt(ctx,txt,maxW){
-  const out=[];
-  String(txt||'').split('\n').forEach(par=>{
-    if(!par.trim()){out.push('');return}
-    let line='';
-    par.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(line&&ctx.measureText(t).width>maxW){out.push(line);line=w}else line=t});
-    out.push(line);
-  });
-  return out;
-}
-async function tareaPng(o){
-  const W=1080,P=80,cw=W-2*P;
-  const F=(w,px)=>`${w} ${px}px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif`;
-  const m=document.createElement('canvas').getContext('2d');
-  const color=(gc(o.g)||'#2383e2');
-  const chips=[o.g,o.a,o.pr,o.ty].filter(Boolean);
-  const rows=[['Día',o.di&&fmtD(o.di)],['Fecha límite',o.fl&&fmtD(o.fl)],['Franja',o.fr],['Estado',o.h?'Hecha':'Pendiente'],['Formato',o.f],['Duración',o.du],['Hashtags',o.hs]].filter(r=>r[1]);
-  const body=[(o.cu||''),(o.d||'')].map(t=>t.replace(/\*\*|__/g,'').replace(/^##\s*/gm,'').replace(/^_|_$/gm,'').trim()).filter(Boolean).join('\n\n');
-  m.font=F(700,64); const tl=wrapTxt(m,o.t||'Sin título',cw);
-  m.font=F(400,34); const bl=body?wrapTxt(m,body,cw):[];
-  const H=P+14+40+tl.length*80+(chips.length?70:0)+rows.length*52+(rows.length?40:0)+(bl.length?bl.length*50+60:0)+110+P;
-  const c=document.createElement('canvas');c.width=W;c.height=Math.max(600,Math.ceil(H));
-  const x=c.getContext('2d');
-  x.fillStyle='#ffffff';x.fillRect(0,0,W,c.height);
-  x.fillStyle=color;x.fillRect(0,0,W,14);
-  let y=P+14+40;
-  x.fillStyle='#37352f';x.font=F(700,64);
-  tl.forEach(l=>{x.fillText(l,P,y);y+=80});
-  if(chips.length){
-    y+=10;let cx=P;
-    x.font=F(500,30);
-    chips.forEach(t=>{const tw=x.measureText(t).width+36;
-      x.fillStyle='#efefed';if(x.roundRect){x.beginPath();x.roundRect(cx,y-34,tw,50,25);x.fill()}else x.fillRect(cx,y-34,tw,50);
-      x.fillStyle='#37352f';x.fillText(t,cx+18,y);cx+=tw+14});
-    y+=50;
-  }
-  y+=30;
-  rows.forEach(([k,v])=>{
-    x.font=F(400,28);x.fillStyle='#9b9a97';x.fillText(k,P,y);
-    x.font=F(500,34);x.fillStyle='#37352f';
-    const lab=x.measureText(k).width;
-    x.fillText(String(v),P+Math.max(lab,260)+20,y);
-    y+=52;
-  });
-  if(bl.length){
-    y+=20;x.fillStyle='#e6e5e1';x.fillRect(P,y,cw,2);y+=50;
-    x.font=F(400,34);x.fillStyle='#37352f';
-    bl.forEach(l=>{x.fillText(l,P,y);y+=50});
-  }
-  x.font=F(400,26);x.fillStyle='#9b9a97';
-  x.fillText('Planificador · '+new Date().toLocaleDateString('es-ES'),P,c.height-P/2);
-  return new Promise(r=>c.toBlob(r,'image/png'));
+/* compartir la página de esta tarea tal cual se ve en la app: un archivo HTML que se abre en el navegador y se puede bajar entero */
+function tareaArchivo(o){
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+  const d=document.createElement('div');
+  d.innerHTML=noEmo(pageHtml2(o));
+  const tcol=getComputedStyle(document.body).color;
+  d.querySelectorAll('textarea.ptitle').forEach(t=>{const h=document.createElement('h1');h.className='ptitle';h.textContent=t.textContent;h.style.cssText='color:'+tcol+';-webkit-text-fill-color:'+tcol+';background:none;-webkit-background-clip:border-box;background-clip:border-box;font-size:34px;font-weight:700;line-height:1.2;height:auto;overflow:visible;margin:10px 0 12px;font-family:inherit;border:0;padding:6px 0;letter-spacing:-.01em;';t.replaceWith(h)});
+  d.querySelectorAll('.pbar,button,select,input,textarea,script,.prop,[data-pedit]').forEach(n=>n.remove());
+  const base=(o.t||'tarea').replace(/[^\wÁÉÍÓÚÑáéíóúñ -]/g,'').trim().slice(0,40)||'tarea';
+  const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(o.t||'Tarea')+'</title><style>'+css+'\n body{padding:0}#main{max-width:720px;margin:0 auto;padding:20px 16px 60px}</style></head><body class="'+esc(document.body.className)+'"><main id="main">'+d.innerHTML+'</main></body></html>';
+  return new File([html],base+'.html',{type:'text/html'});
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-share]');if(!b)return;
   const o=S.find(x=>x.id===b.dataset.share);if(!o)return;
-  const blob=await tareaPng(o);
-  const base=(o.t||'tarea').replace(/[^\wÁÉÍÓÚÑáéíóúñ -]/g,'').trim().slice(0,40)||'tarea';
-  const file=new File([blob],base+'.png',{type:'image/png'});
+  const file=tareaArchivo(o);
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:o.t||'Tarea'})}catch(_){}
   }else{
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
 });
