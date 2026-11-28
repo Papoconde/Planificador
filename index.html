@@ -606,7 +606,7 @@ const mon=(()=>{const d=new Date(hoyD);d.setDate(d.getDate()-((d.getDay()+6)%7))
 const sun=(()=>{const d=new Date(mon+'T12:00:00');d.setDate(d.getDate()+6);return ymd(d)})();
 const hace30=ymd(new Date(Date.now()-30*864e5));
 
-let S=[], section='resumen', page=null, redesView='tablero', showIdeas=false, askId=null, askPu=null, dark=false, selDay=ymd(hoyD), sync='Solo en este dispositivo', ref=null, tm=null;
+let S=[], section='resumen', page=null, redesView='tablero', showIdeas=false, soloSinGuion=false, askId=null, askPu=null, dark=false, selDay=ymd(hoyD), sync='Solo en este dispositivo', ref=null, tm=null;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fmtD(v){if(!v)return '';const dt=new Date(v.slice(0,10)+'T12:00:00');let s=dt.toLocaleDateString('es-ES',{day:'numeric',month:'short'});return s}
@@ -659,8 +659,8 @@ function card(o,hora,sinTick,drag){
     <div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a>
     <div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}${o.pr?`<span class="pill" style="background:${PRC[o.pr]||'#efefed'}22">${esc(o.pr)}</span>`:''}${hora&&o.fr?`<span class="pill">🕒 ${esc(o.fr)}</span>`:''}</div></div></div>`;
 }
-/* sin guion = la página de la idea está vacía; al escribir el guion, la marca desaparece sola */
-const sinGuion=o=>!(o.cu||'').trim();
+/* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
+const sinGuion=o=>o.f==='Reel'&&!(o.cu||'').trim();
 /* dentro de «Por grabar», primero las que no tienen guion */
 const ordRedes=(rs,p)=>p==='Por grabar'?rs.slice().sort((a,b)=>(sinGuion(b)?1:0)-(sinGuion(a)?1:0)):rs;
 function redCard(o){
@@ -813,14 +813,15 @@ function agendaHtml(){
 }
 function redesHtml(){
   const redes=S.filter(o=>o.g==='Redes'&&(!o.h||o.pr==='Subido'));
-  const tabs=`<div style="display:flex;gap:6px;margin:4px 0 16px"><button class="btn ${redesView==='tablero'?'on':''}" data-rv="tablero">▦ Tablero</button><button class="btn ${redesView==='tabla'?'on':''}" data-rv="tabla">☰ Tabla</button><button class="btn ${showIdeas?'on':''}" data-toggle-ideas>💡 ${showIdeas?'Ocultar ideas':'Mostrar ideas'}</button></div>`;
+  const tabs=`<div style="display:flex;gap:6px;margin:4px 0 16px"><button class="btn ${redesView==='tablero'?'on':''}" data-rv="tablero">▦ Tablero</button><button class="btn ${redesView==='tabla'?'on':''}" data-rv="tabla">☰ Tabla</button><button class="btn ${showIdeas?'on':''}" data-toggle-ideas>💡 ${showIdeas?'Ocultar ideas':'Mostrar ideas'}</button><button class="btn ${soloSinGuion?'on':''}" data-sin-guion>✍️ Sin guion (${redes.filter(o=>o.pr==='Por grabar'&&sinGuion(o)).length})</button></div>`;
   let body;
   if(redesView==='tabla'){
     body=`<div class="thead"><span>Tarea</span><span>Progreso</span><span>Formato</span><span>Publicación</span></div>`+
       (L.pr.filter(p=>showIdeas||p!=='Idea').map(p=>{const rs=ordRedes(redes.filter(o=>o.pr===p),p);if(!rs.length)return '';return `<div class="grp"><span class="dot" style="background:${PRC[p]}"></span>${PRI[p]} ${p} <span class="mut">${rs.length}</span></div>`+rs.map(o=>`<div class="trow" style="border-left:4px solid ${PRC[p]}"><a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a><div>${selInl(o,'pr',L.pr)}</div><div>${o.f?`<span class="pill">${esc(o.f)}</span>`:'<span class="mut">—</span>'}</div><div class="mut">${esc(fmtD(o.pu))||'—'}</div></div>`).join('')}).join('')||'<p class="mut">Sin vídeos.</p>');
   } else {
     body=`<div class="kanban">${L.pr.map(col=>{
-      const items=ordRedes(redes.filter(o=>o.pr===col && (col!=='Subido'||(o.pu&&o.pu.slice(0,7)===ymd(hoyD).slice(0,7)))).sort((a,b)=>col==='Subido'?(b.pu||'').localeCompare(a.pu||''):0),col);
+      let items=ordRedes(redes.filter(o=>o.pr===col && (col!=='Subido'||(o.pu&&o.pu.slice(0,7)===ymd(hoyD).slice(0,7)))).sort((a,b)=>col==='Subido'?(b.pu||'').localeCompare(a.pu||''):0),col);
+      if(col==='Por grabar'&&soloSinGuion)items=items.filter(sinGuion);
       if(col==='Idea'&&!showIdeas)return '';
       const oculta=false;
       const btn='';
@@ -937,7 +938,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-47';
+const APP_VER='v-wiz-48';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1236,7 +1237,7 @@ function novo(extra){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-open],[data-sec],[data-rv],[data-toggle-ideas],[data-theme],[data-fmt],[data-fmtcancel],[data-pu-save],[data-pu-cancel],[data-new],[data-newg],[data-newday],[data-selday],[data-back],[data-del],[data-month],[data-hoymes],[data-calg],[data-calpick],[data-pickm],[data-pickyr]');
+  const t=e.target.closest('[data-open],[data-sec],[data-rv],[data-toggle-ideas],[data-sin-guion],[data-theme],[data-fmt],[data-fmtcancel],[data-pu-save],[data-pu-cancel],[data-new],[data-newg],[data-newday],[data-selday],[data-back],[data-del],[data-month],[data-hoymes],[data-calg],[data-calpick],[data-pickm],[data-pickyr]');
   if(!t){
     // toque en cualquier punto de la tarjeta (no en controles) abre la tarea
     const card=e.target.closest('.item,.trow');
@@ -1250,6 +1251,7 @@ document.addEventListener('click',e=>{
   if('sec' in d){section=d.sec;page=null;return render()}
   if('rv' in d){redesView=d.rv;return render()}
   if('toggleIdeas' in d){showIdeas=!showIdeas;return render()}
+  if('sinGuion' in d){soloSinGuion=!soloSinGuion;return render()}
   if('theme' in d){dark=!dark;try{localStorage.setItem('planner-theme',dark?'dark':'light')}catch(e){}return render()}
   if('fmt' in d){const o=S.find(x=>x.id===askId);if(o)o.f=d.fmt;askId=null;persist();return render()}
   if('fmtcancel' in d){askId=null;return render()}
