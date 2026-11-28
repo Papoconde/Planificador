@@ -933,7 +933,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-41';
+const APP_VER='v-wiz-42';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1053,7 +1053,7 @@ function pageHtml2(o){
   const props=visibleKeys(o).filter(k=>k!=='cu').map(k=>propRow(o,P[k])).join('');
   const chips=visibleKeys(o).filter(k=>!['g','t','cu','h','d','n'].includes(k)&&o[k]).map(k=>{const v=(k==='fl'||k==='di'||k==='pu')?fmtD(o[k]):o[k];return `<span class="pill">${esc(v)}</span>`}).join('');
   return `<div class="page-wrap">
-    <div class="pbar"><button class="btn" data-back>← Volver</button><div style="display:flex;gap:6px"><button class="btn" data-pedit style="font-size:12px;padding:4px 9px">✏️ Propiedades</button><button class="btn del" data-del="${o.id}">Borrar</button></div></div>
+    <div class="pbar"><button class="btn" data-back>← Volver</button><div style="display:flex;gap:6px"><button class="btn" data-share="${o.id}" style="font-size:12px;padding:4px 9px">📤 Compartir</button><button class="btn" data-pedit style="font-size:12px;padding:4px 9px">✏️ Propiedades</button><button class="btn del" data-del="${o.id}">Borrar</button></div></div>
     <div class="cover pcov" style="background:linear-gradient(120deg,${g},${g}66);height:70px"></div>
     <div class="picon" style="color:${g}">${ico}</div>
     <textarea id="ptitle" class="ptitle" rows="1" data-pt="${o.id}" placeholder="Sin título">${esc(o.t)}</textarea>
@@ -1329,6 +1329,26 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){bodyEdit=false;render()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
+/* compartir solo la página de esta tarea: texto con sus datos (hoja de compartir del móvil o WhatsApp en el PC) */
+function textoTarea(o){
+  const L=[];
+  L.push('📌 '+(o.t||'Sin título'));
+  const sub=[o.g,o.a].filter(Boolean).join(' · ');
+  if(sub)L.push(sub);
+  if(o.di)L.push('📅 Día: '+fmtD(o.di));
+  if(o.fl)L.push('⏰ Fecha límite: '+fmtD(o.fl));
+  if(o.fr)L.push('🕒 '+o.fr);
+  L.push(o.h?'✅ Hecha':'⬜ Pendiente');
+  if(o.d&&o.d.trim())L.push('\n'+o.d.trim());
+  return L.join('\n');
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-share]');if(!b)return;
+  const o=S.find(x=>x.id===b.dataset.share);if(!o)return;
+  const text=textoTarea(o);
+  if(navigator.share){try{await navigator.share({title:o.t||'Tarea',text})}catch(_){}}
+  else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+});
 document.addEventListener('change',e=>{if(e.target.dataset&&'cn' in e.target.dataset&&e.target.value){compP='n';compN=+e.target.value;render()}});
 document.addEventListener('click',e=>{const p=e.target.closest('[data-cp]');if(!p)return;compP=p.dataset.cp;render()});
 document.addEventListener('click',e=>{const p=e.target.closest('[data-co]');if(!p)return;compO=p.dataset.co;render()});
