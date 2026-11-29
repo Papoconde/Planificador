@@ -941,7 +941,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-64';
+const APP_VER='v-wiz-65';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -951,28 +951,24 @@ function ajustesHtml(){
     <div class="grp">Apariencia</div>
     <div class="cardbox" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Modo oscuro</span><button class="btn ${dark?'on':''}" data-theme>${dark?'Activado':'Desactivado'}</button></div>
     <div class="grp" style="margin-top:18px">Perfil</div>
-    <div class="cardbox" style="display:grid;gap:12px"><label style="display:grid;gap:6px"><span class="mut">Nombre</span><input class="wtxt" style="margin:0" data-pnombre value="${esc(perf.nombre)}" placeholder="Tu nombre"></label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn" style="cursor:pointer">Cambiar foto<input type="file" accept="image/*" data-pfoto style="display:none"></label>${perf.foto?'<button class="btn del" data-pquitar>Quitar foto</button>':''}</div><div style="border-top:1px solid rgba(127,127,127,.25);padding-top:12px;display:grid;gap:10px"><b>Contraseña</b><label style="display:grid;gap:6px"><span class="mut">Contraseña actual</span><div style="display:flex;gap:8px"><input id="pcur" class="wtxt" style="margin:0;flex:1" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="btn" data-eye="pcur" aria-label="Mostrar u ocultar" style="min-width:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><label style="display:grid;gap:6px"><span class="mut">Nueva contraseña (mín. 6 caracteres)</span><div style="display:flex;gap:8px"><input id="pnew" class="wtxt" style="margin:0;flex:1" type="password" placeholder="Nueva contraseña"><button type="button" class="btn" data-eye="pnew" aria-label="Mostrar u ocultar" style="min-width:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-pass-save>Cambiar contraseña</button><span id="pmsg" class="mut"></span></div></div>
+    <div class="cardbox" style="display:grid;gap:12px"><label style="display:grid;gap:6px"><span class="mut">Nombre</span><input class="wtxt" style="margin:0" data-pnombre value="${esc(perf.nombre)}" placeholder="Tu nombre"></label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn" style="cursor:pointer">Cambiar foto<input type="file" accept="image/*" data-pfoto style="display:none"></label>${perf.foto?'<button class="btn del" data-pquitar>Quitar foto</button>':''}</div><div style="border-top:1px solid rgba(127,127,127,.25);padding-top:12px;display:grid;gap:10px"><b>Contraseña</b><label style="display:grid;gap:6px"><span class="mut">Nueva contraseña (mín. 6 caracteres)</span><div style="display:flex;gap:8px"><input id="pnew" class="wtxt" style="margin:0;flex:1" type="password" placeholder="Nueva contraseña"><button type="button" class="btn" data-eye="pnew" aria-label="Mostrar u ocultar" style="min-width:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-pass-save>Cambiar contraseña</button><span id="pmsg" class="mut"></span></div></div>
     <div class="grp" style="margin-top:18px">Almacenamiento</div>
     <div class="cardbox" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Usado: ${txt}</b><span class="mut">de unos 5 MB</span></div><div style="height:16px;background:rgba(0,0,0,.35);border-radius:16px;overflow:hidden"><div style="height:100%;width:${Math.max(pctU,1)}%;border-radius:16px;background:linear-gradient(90deg,#2c4a75,#5f88c4)"></div></div><span class="mut" style="font-size:12px">Espacio que ocupa la app en este navegador. Los datos de la nube no se cuentan aquí.</span></div>`;
 }
 
-/* cambio de contraseña desde Ajustes: el ojo muestra u oculta, y se comprueba la contraseña actual antes de cambiarla */
+/* cambio de contraseña desde Perfil: el ojo muestra u oculta lo que escribes */
 document.addEventListener('click',async e=>{
   const ey=e.target.closest&&e.target.closest('[data-eye]');
   if(ey){const i=document.getElementById(ey.dataset.eye);if(i)i.type=i.type==='password'?'text':'password';return}
   const sv=e.target.closest&&e.target.closest('[data-pass-save]');
   if(!sv)return;
   const msg=document.getElementById('pmsg');
-  const cur=document.getElementById('pcur').value, nue=document.getElementById('pnew').value;
-  if(!cur){msg.textContent='Escribe tu contraseña actual';return}
+  const nue=document.getElementById('pnew').value;
   if(nue.length<6){msg.textContent='La nueva contraseña debe tener al menos 6 caracteres';return}
   msg.textContent='Cambiando…';
-  const email=(sbUser&&sbUser.email)||'';
-  const chk=await sb.auth.signInWithPassword({email,password:cur});
-  if(chk.error){msg.textContent='La contraseña actual no es correcta';return}
   const {error}=await sb.auth.updateUser({password:nue});
   if(error){msg.textContent='No se ha podido cambiar: '+error.message;return}
-  document.getElementById('pcur').value='';document.getElementById('pnew').value='';
+  document.getElementById('pnew').value='';
   msg.textContent='✅ Contraseña cambiada';
 });
 function cardDate(o){const d=new Date(refDia(o).slice(0,10)+'T12:00:00');const mon=d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${ccol(o)};align-items:center">${o.h?`<input type="checkbox" data-h="${o.id}" checked>`:''}<div class="dbadge"><b>${d.getDate()}</b><span>${esc(mon)}</span></div><div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a><div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}</div></div></div>`}
