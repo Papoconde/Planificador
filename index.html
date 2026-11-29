@@ -940,7 +940,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-55';
+const APP_VER='v-wiz-56';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1580,7 +1580,7 @@ function showLogin(msg){
     e.preventDefault();
     const email=document.getElementById('lmail').value.trim();
     const msg=document.getElementById('lmsg');
-    if(!email){msg.textContent='Escribe tu correo arriba y vuelve a pulsar.';return}
+    if(!email){msg.textContent='Ingresa tu correo arriba y vuelve a pulsar «¿Has olvidado la contraseña?»';document.getElementById('lmail').focus();return}
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
     msg.textContent=error?error.message:'Si el correo es de la cuenta, te hemos enviado un enlace para restablecer la contraseña.';
   };
