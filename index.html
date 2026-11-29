@@ -114,6 +114,7 @@ body.dark .segb.on{color:#e8e6e1}
 .navind{display:none;position:absolute;left:0;top:0;background:#e0dfdb;border-radius:16px;pointer-events:none;z-index:0;opacity:0;will-change:transform;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s}
 body.dark .navind{background:#333}
 @media(max-width:700px){.navind{display:block}#nav{touch-action:none}#nav .nav,#nav .nav.on{background:transparent!important;position:relative;z-index:1}}
+#login{background:rgba(20,20,20,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .lift{transform:scale(1.035);box-shadow:0 12px 28px rgba(35,131,226,.28)!important;transition:transform .15s ease,box-shadow .15s ease;position:relative;z-index:2}
 .dc.sel{outline:2px solid #2383e2;outline-offset:-2px}
 .dc.hoy .num{color:#2383e2;font-weight:800}
@@ -940,7 +941,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-56';
+const APP_VER='v-wiz-57';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1576,13 +1577,22 @@ function showLogin(msg){
     else document.getElementById('lmsg').textContent='Revisa tu correo para confirmar la cuenta';
   };
   document.getElementById('lgo').onclick=()=>go(false);
-  document.getElementById('lforgot').onclick=async e=>{
-    e.preventDefault();
+  const enviarReset=async()=>{
     const email=document.getElementById('lmail').value.trim();
     const msg=document.getElementById('lmsg');
-    if(!email){msg.textContent='Ingresa tu correo arriba y vuelve a pulsar «¿Has olvidado la contraseña?»';document.getElementById('lmail').focus();return}
+    if(!email){msg.textContent='Ingresa tu correo arriba y pulsa Enviar enlace';document.getElementById('lmail').focus();return}
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
     msg.textContent=error?error.message:'Si el correo es de la cuenta, te hemos enviado un enlace para restablecer la contraseña.';
+  };
+  document.getElementById('lforgot').onclick=e=>{
+    e.preventDefault();
+    /* modo recuperar: solo correo, sin contraseña */
+    document.querySelector('#login h3').textContent='🔑 Recuperar contraseña';
+    document.getElementById('lmsg').textContent='Ingresa tu correo y pulsa Enviar enlace';
+    document.getElementById('lpass').style.display='none';
+    document.getElementById('lforgot').style.display='none';
+    const b=document.getElementById('lgo');b.textContent='Enviar enlace';b.onclick=enviarReset;
+    document.getElementById('lmail').focus();
   };
 }
 /* pantalla para escribir la nueva contraseña tras abrir el enlace del correo */
