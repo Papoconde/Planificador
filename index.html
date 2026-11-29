@@ -941,7 +941,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-66';
+const APP_VER='v-wiz-67';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1593,14 +1593,23 @@ function showLogin(msg){
     else document.getElementById('lmsg').textContent='Revisa tu correo para confirmar la cuenta';
   };
   document.getElementById('lgo').onclick=()=>go(false);
+  const cuenta=n=>{
+    const msg=document.getElementById('lmsg'),b=document.getElementById('lgo');
+    b.disabled=true;
+    const tick=()=>{if(n<=0){b.disabled=false;msg.textContent='Ya puedes volver a enviar el enlace';return}msg.textContent='Espera '+n+' segundos para volver a enviar';n--;setTimeout(tick,1000)};
+    tick();
+  };
   const enviarReset=async()=>{
     const email=document.getElementById('lmail').value.trim();
     const msg=document.getElementById('lmsg');
     if(!email){msg.textContent='Ingresa tu correo arriba y pulsa Enviar enlace';document.getElementById('lmail').focus();return}
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
     if(error){
-      const r=/rate limit|too many|exceeded/i.test(error.message||'');
-      msg.textContent=r?'Se han enviado demasiados correos seguidos. Espera un rato y vuelve a intentarlo.':'No se ha podido enviar el correo: '+error.message;
+      const t=(error.message||'');
+      const sec=t.match(/after (\d+) second/i);
+      if(sec){cuenta(+sec[1]);return}
+      if(/rate limit|too many|exceeded/i.test(t)){msg.textContent='Se han enviado demasiados correos. Vuelve a intentarlo dentro de una hora, aproximadamente.';return}
+      msg.textContent='No se ha podido enviar el correo: '+t;
       return;
     }
     msg.textContent='✅ Mensaje enviado. Revisa tu correo (también la carpeta de spam).';
