@@ -941,7 +941,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-59';
+const APP_VER='v-wiz-60';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1648,6 +1648,8 @@ async function afterLogin(){
   try{
     const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     sb=m.createClient(SB_URL,SB_KEY);
+    /* el enlace del correo de recuperación: Supabase avisa con PASSWORD_RECOVERY y se pide la nueva contraseña */
+    sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){history.replaceState(null,'',location.pathname+location.search);if(!document.getElementById('login')||document.querySelector('#login h3')?.textContent!=='🔑 Nueva contraseña')showNuevaPass()}});
   }catch(e){sync='Sin conexión: solo este dispositivo';render();return}
   const {data:{session}}=await sb.auth.getSession();
   if(_recuperar&&session){history.replaceState(null,'',location.pathname+location.search);showNuevaPass()}
