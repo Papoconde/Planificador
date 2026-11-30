@@ -272,6 +272,7 @@ body.dark .wkday{background:#202020}
 .pdet .pgrid{margin:8px 0 14px}
 .pbodyv{min-height:60vh;font-size:16px;line-height:1.7;color:#37352f;padding:4px 0;cursor:text;word-wrap:break-word}
 .pbodyv .pline{min-height:1.2em}
+.pbodyv a.plink{color:#2383e2;text-decoration:underline;text-underline-offset:2px;word-break:break-word}
 .pbodyv details.psec{margin:14px 0 6px}
 .pbodyv details.psec>summary{font-size:21px;font-weight:700;cursor:pointer;padding:4px 0;list-style-position:inside}
 .pbodyv .pnote{font-style:italic;font-size:.82em;opacity:.38}
@@ -941,7 +942,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-67';
+const APP_VER='v-wiz-68';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1058,8 +1059,16 @@ function pageHtml(o){
 
 let bodyEdit=false;
 /* cuerpo de la página con formato: "## Título" = sección plegable, **negrita**, _cursiva_ = apunte de edición */
-function fmtInline(t){return t.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)]|$)/g,'$1<i class="pnote">$2</i>')}
-function hasFmt(t){return /(^|\n)## /.test(t)||/\*\*[^*\n]+\*\*/.test(t)||/(^|[\s(])_[^_\n]+_(?=[\s.,;:!?)]|$)/.test(t)}
+function fmtInline(t){
+  /* enlaces: [texto](https://...) o una dirección suelta; se guardan aparte para que el formato no los rompa */
+  const L=[];
+  const guarda=h=>{L.push(h);return '\u0001'+(L.length-1)+'\u0002'};
+  t=t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(m,txt,url)=>guarda('<a class="plink" href="'+url+'" target="_blank" rel="noopener">'+txt+'</a>'));
+  t=t.replace(/https?:\/\/[^\s<]+/g,url=>guarda('<a class="plink" href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'));
+  t=t.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)]|$)/g,'$1<i class="pnote">$2</i>');
+  return t.replace(/\u0001(\d+)\u0002/g,(m,i)=>L[+i]);
+}
+function hasFmt(t){return /https?:\/\//.test(t)||/(^|\n)## /.test(t)||/\*\*[^*\n]+\*\*/.test(t)||/(^|[\s(])_[^_\n]+_(?=[\s.,;:!?)]|$)/.test(t)}
 function bodyHtml(t){
   let out='',open=false;
   String(t||'').split('\n').forEach(l=>{
@@ -1365,7 +1374,7 @@ document.addEventListener('change',e=>{
     fr.readAsDataURL(t.files[0]);
   }
 });
-document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
+document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary')||e.target.closest('a'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){bodyEdit=false;render()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
 /* compartir la página de esta tarea tal cual se ve en la app: un archivo HTML que se abre en el navegador y se puede bajar entero */
