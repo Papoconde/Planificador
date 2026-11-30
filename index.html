@@ -640,7 +640,7 @@ const GCAL=[{d:'2026-11-30',t:'Configurar serie tipografias',h:'10:00–11:00'},
 const PCOL={Alta:'#d44c47',Media:'#d9a20f',Baja:'#8a8880'};
 const ppill=o=>o.p?`<span title="${esc(o.p)}" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PCOL[o.p]};margin-left:4px;vertical-align:middle;align-self:center"></span>`:'';
 const ccol=o=>o.g==='Universidad'&&ACOL[o.a]?ACOL[o.a]:gc(o.g);
-const ticon=(o,z)=>{if(o.g!=='Universidad')return '';const n=o.ty==='⏩ Adelanto'?'fwd':o.ty==='Entrega'?'upload':o.ty==='Opcional'?'opt':'';return n?ico(n,z||14)+' ':''};
+const ticon=(o,z)=>{if(o.g!=='Universidad')return '';const pre=(String(o.t||'').match(/^\s*(⏩|📤|⚪)/)||[])[1];const n=(o.ty==='⏩ Adelanto'||pre==='⏩')?'fwd':(o.ty==='Entrega'||pre==='📤')?'upload':(o.ty==='Opcional'||pre==='⚪')?'opt':'';return n?ico(n,z||14)+' ':''};
 function inWeek(o){return [o.di,o.fl].some(x=>x&&x.slice(0,10)>=mon&&x.slice(0,10)<=sun)}
 const byFl=(a,b)=>(a.fl||'9999').localeCompare(b.fl||'9999');
 // fecha que se muestra en grande: el día en que lo haces; si no hay, la fecha límite
@@ -952,7 +952,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-72';
+const APP_VER='v-wiz-73';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1365,7 +1365,7 @@ document.addEventListener('touchmove',e=>{
   const c=e.touches[0];const dx=c.clientX-bkSw.x,dy=c.clientY-bkSw.y;
   if(!bkSw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){bkSw=null;return}if(dx>12&&dx>Math.abs(dy)*1.5)bkSw.on=true;else return}
   bkSw.dx=Math.max(0,dx);
-  const m=mainEl();if(m){m.style.transition='none';m.style.transform=`translateX(${bkSw.dx}px)`}
+  const m=mainEl();if(m){const k=Math.min(bkSw.dx/260,1);m.style.transition='none';m.style.transform=`translateX(${bkSw.dx}px)`;m.style.filter=`blur(${(k*8).toFixed(1)}px)`;m.style.opacity=String(1-k*0.65)}
 },{passive:true});
 document.addEventListener('touchend',e=>{
   if(!bkSw)return;
@@ -1375,14 +1375,14 @@ document.addEventListener('touchend',e=>{
   if(!w.on){if(m){m.style.transform='';m.style.transition=''}return}
   const vuelve=dx>90&&Math.abs(dy)<60&&dt<700;
   if(!m){if(vuelve){const b=volverBtn();if(b)b.click()}return}
-  if(!vuelve){m.style.transition='transform .2s ease-out';m.style.transform='translateX(0)';setTimeout(()=>{m.style.transition='';m.style.transform=''},220);return}
-  m.style.transition='transform .22s cubic-bezier(.2,.7,.3,1)';m.style.transform='translateX(100%)';
+  if(!vuelve){m.style.transition='transform .2s ease-out,filter .2s,opacity .2s';m.style.transform='translateX(0)';m.style.filter='none';m.style.opacity='1';setTimeout(()=>{m.style.transition='';m.style.transform='';m.style.filter='';m.style.opacity=''},220);return}
+  m.style.transition='transform .22s cubic-bezier(.2,.7,.3,1),filter .22s,opacity .22s';m.style.transform='translateX(100%)';m.style.filter='blur(8px)';m.style.opacity='.35';
   setTimeout(()=>{
     const b=volverBtn();if(b)b.click();
-    const n=mainEl();if(n){n.style.transition='none';n.style.transform='';n.classList.remove('pushin');void n.offsetWidth;n.style.transition='';n.classList.add('pushin');setTimeout(()=>n.classList.remove('pushin'),300)}
+    const n=mainEl();if(n){n.style.transition='none';n.style.transform='';n.style.filter='';n.style.opacity='';n.classList.remove('pushin');void n.offsetWidth;n.style.transition='';n.classList.add('pushin');setTimeout(()=>n.classList.remove('pushin'),300)}
   },200);
 },{passive:true});
-document.addEventListener('touchcancel',()=>{if(bkSw&&bkSw.on){const m=mainEl();if(m){m.style.transition='transform .2s ease-out';m.style.transform='translateX(0)';setTimeout(()=>{m.style.transition='';m.style.transform=''},220)}}bkSw=null},{passive:true});
+document.addEventListener('touchcancel',()=>{if(bkSw&&bkSw.on){const m=mainEl();if(m){m.style.transition='transform .2s ease-out,filter .2s,opacity .2s';m.style.transform='translateX(0)';m.style.filter='none';m.style.opacity='1';setTimeout(()=>{m.style.transition='';m.style.transform='';m.style.filter='';m.style.opacity=''},220)}}bkSw=null},{passive:true});
 document.addEventListener('input',e=>{
   const t=e.target;
   if('pt' in t.dataset){fitPT(t);const o=S.find(x=>x.id===t.dataset.pt);if(o){o.t=t.value;saveSoon()}return}
