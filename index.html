@@ -248,6 +248,14 @@ h1,.ptitle,.tt{text-wrap:pretty}
  .main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
  .fab{margin-top:-30px}
 }
+.dbadge[data-dpick]{cursor:pointer}
+.dpk-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}
+.dpk-box{background:#fff;color:#37352f;border-radius:14px;padding:18px;width:min(340px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+body.dark .dpk-box{background:#222;color:#e8e6e1}
+.dpk-t{font-weight:700;font-size:15px;margin-bottom:4px}
+.dpk-n{font-size:13px;color:#9b9a97;margin-bottom:12px}
+.dpk-in{width:100%;padding:8px;font-size:15px;border:1px solid #d9d8d4;border-radius:8px;background:transparent;color:inherit;box-sizing:border-box}
+.dpk-btns{display:flex;gap:8px;align-items:center;margin-top:14px}
 .dbadge{width:48px;height:52px;border-radius:12px;background:#f3f2ef;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
 .dbadge b{font-size:19px;line-height:1;font-weight:800}
 .dbadge span{font-size:11px;text-transform:uppercase;color:#9b9a97;font-weight:700;margin-top:3px}
@@ -654,7 +662,7 @@ function frCtl(o,id){const [a,b]=frParts(o.fr);return `<div data-frw="${id}" cla
 function card(o,hora,sinTick,drag){
   const ref=refDia(o);
   const fd=(ref&&!hora)?new Date(ref.slice(0,10)+'T12:00:00'):null;
-  const badge=(hora)?'':fd?`<div class="dbadge"><b>${fd.getDate()}</b><span>${esc(fd.toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</span></div>`:`<div class="dbadge"><b>—</b><span>sin</span></div>`;
+  const badge=(hora)?'':fd?`<div class="dbadge" data-dpick="${o.id}" title="Cambiar fecha"><b>${fd.getDate()}</b><span>${esc(fd.toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</span></div>`:`<div class="dbadge" data-dpick="${o.id}" title="Poner fecha"><b>—</b><span>sin</span></div>`;
   const strip=(o.g||o.a)?`border-left:4px solid ${ccol(o)};`:'';
   return `<div class="item ${o.h?'done':''}${o.urg&&!o.h?' urg':''}${vencida(o)?' late':''}" ${hora||drag?`data-wdrag="${o.id}"`:''} style="${strip}align-items:center">
     ${o.h&&!sinTick?`<input type="checkbox" data-h="${o.id}" checked>`:''}${badge}
@@ -942,7 +950,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-68';
+const APP_VER='v-wiz-69';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -973,7 +981,7 @@ document.addEventListener('click',async e=>{
   document.getElementById('pnew').value='';
   msg.textContent='✅ Contraseña cambiada';
 });
-function cardDate(o){const d=new Date(refDia(o).slice(0,10)+'T12:00:00');const mon=d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${ccol(o)};align-items:center">${o.h?`<input type="checkbox" data-h="${o.id}" checked>`:''}<div class="dbadge"><b>${d.getDate()}</b><span>${esc(mon)}</span></div><div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a><div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}</div></div></div>`}
+function cardDate(o){const hasD=!!refDia(o);const d=hasD?new Date(refDia(o).slice(0,10)+'T12:00:00'):null;const mon=hasD?d.toLocaleDateString('es-ES',{month:'short'}).replace('.',''):'sin';return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${ccol(o)};align-items:center">${o.h?`<input type="checkbox" data-h="${o.id}" checked>`:''}<div class="dbadge" data-dpick="${o.id}" title="Cambiar fecha"><b>${hasD?d.getDate():'—'}</b><span>${esc(mon)}</span></div><div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a><div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}</div></div></div>`}
 function semanaTabla(){
   const dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
   const rows=act().filter(inWeek).map(o=>({o,v:(o.di||o.fl||'').slice(0,10)})).sort((a,b)=>a.v.localeCompare(b.v)||(a.o.fr||'').localeCompare(b.o.fr||''));
@@ -1313,6 +1321,30 @@ document.addEventListener('click',e=>{
 });
 // el título no lleva saltos de línea: Enter cierra el teclado
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('textarea.ptitle')){e.preventDefault();e.target.blur()}});
+/* clic en la fecha de la izquierda de una tarjeta: cambiar la fecha o quitarla */
+function openDatePick(id){
+  const o=S.find(x=>x.id===id);if(!o)return;
+  document.querySelector('.dpk-ov')?.remove();
+  const cur=(refDia(o)||'').slice(0,10);
+  const ov=document.createElement('div');
+  ov.className='dpk-ov';
+  ov.innerHTML=`<div class="dpk-box" role="dialog"><div class="dpk-t">Cambiar fecha</div><div class="dpk-n">${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</div><input type="date" class="dpk-in" value="${esc(cur)}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31"><div class="dpk-btns"><button class="btn" data-dpk="sin">Sin fecha</button><span style="flex:1"></span><button class="btn" data-dpk="cancel">Cancelar</button><button class="btn" data-dpk="ok">Guardar</button></div></div>`;
+  document.body.appendChild(ov);
+  const cerrar=()=>ov.remove();
+  ov.addEventListener('click',ev=>{
+    if(ev.target===ov)return cerrar();
+    const b=ev.target.closest('[data-dpk]');if(!b)return;
+    const a=b.dataset.dpk;
+    if(a==='cancel')return cerrar();
+    if(a==='sin'){o.di='';o.fl='';}
+    else{const v=ov.querySelector('.dpk-in').value;if(!v){ov.querySelector('.dpk-in').focus();return}o.di=v;}
+    persist();cerrar();render();
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-dpick]');if(!b)return;
+  e.preventDefault();e.stopPropagation();openDatePick(b.dataset.dpick);
+},true);
 document.addEventListener('input',e=>{
   const t=e.target;
   if('pt' in t.dataset){fitPT(t);const o=S.find(x=>x.id===t.dataset.pt);if(o){o.t=t.value;saveSoon()}return}
