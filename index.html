@@ -249,6 +249,9 @@ h1,.ptitle,.tt{text-wrap:pretty}
  .fab{margin-top:-30px}
 }
 .dbadge[data-dpick]{cursor:pointer}
+@keyframes pushIn{from{transform:translateX(-28%);opacity:.55}to{transform:translateX(0);opacity:1}}
+#main.pushin{animation:pushIn .28s cubic-bezier(.2,.7,.3,1)}
+@media (prefers-reduced-motion:reduce){#main.pushin{animation:none}}
 .dpk-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}
 .dpk-box{background:#fff;color:#37352f;border-radius:14px;padding:18px;width:min(340px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 body.dark .dpk-box{background:#222;color:#e8e6e1}
@@ -948,7 +951,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-70';
+const APP_VER='v-wiz-71';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1346,20 +1349,39 @@ document.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();openDatePick(b.dataset.dpick);
 },true);
 
-/* gesto de volver: deslizar hacia la derecha en cualquier parte de la pantalla, cuando hay un «Volver» */
+/* gesto de volver: deslizar hacia la derecha en cualquier parte de la pantalla, cuando hay un «Volver».
+   La pantalla sigue al dedo; al soltar, sale hacia la derecha y entra la anterior desde la izquierda. */
 let bkSw=null;
 const volverBtn=()=>document.querySelector('[data-back]')||[...document.querySelectorAll('button')].find(x=>/Volver/.test(x.textContent));
+const mainEl=()=>document.getElementById('main');
 document.addEventListener('touchstart',e=>{
   const t=e.target;
   if(e.touches.length!==1||(typeof tdrag!=='undefined'&&tdrag)||(typeof wdT!=='undefined'&&wdT)||document.querySelector('.dpk-ov')||!volverBtn()||(t.closest&&t.closest('input,textarea,select,[contenteditable],[data-drag],[data-wdrag]'))){bkSw=null;return}
-  bkSw={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()};
+  bkSw={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),dx:0,on:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!bkSw||e.touches.length!==1)return;
+  const c=e.touches[0];const dx=c.clientX-bkSw.x,dy=c.clientY-bkSw.y;
+  if(!bkSw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){bkSw=null;return}if(dx>12&&dx>Math.abs(dy)*1.5)bkSw.on=true;else return}
+  bkSw.dx=Math.max(0,dx);
+  const m=mainEl();if(m){m.style.transition='none';m.style.transform=`translateX(${bkSw.dx}px)`}
 },{passive:true});
 document.addEventListener('touchend',e=>{
   if(!bkSw)return;
-  const c=e.changedTouches[0];const dx=c.clientX-bkSw.x,dy=c.clientY-bkSw.y,dt=Date.now()-bkSw.t;bkSw=null;
-  if(dx>90&&Math.abs(dy)<60&&dt<700){const b=volverBtn();if(b)b.click()}
+  const w=bkSw;bkSw=null;
+  const c=e.changedTouches[0];const dx=c.clientX-w.x,dy=c.clientY-w.y,dt=Date.now()-w.t;
+  const m=mainEl();
+  if(!w.on){if(m){m.style.transform='';m.style.transition=''}return}
+  const vuelve=dx>90&&Math.abs(dy)<60&&dt<700;
+  if(!m){if(vuelve){const b=volverBtn();if(b)b.click()}return}
+  if(!vuelve){m.style.transition='transform .2s ease-out';m.style.transform='translateX(0)';setTimeout(()=>{m.style.transition='';m.style.transform=''},220);return}
+  m.style.transition='transform .22s cubic-bezier(.2,.7,.3,1)';m.style.transform='translateX(100%)';
+  setTimeout(()=>{
+    const b=volverBtn();if(b)b.click();
+    const n=mainEl();if(n){n.style.transition='none';n.style.transform='';n.classList.remove('pushin');void n.offsetWidth;n.style.transition='';n.classList.add('pushin');setTimeout(()=>n.classList.remove('pushin'),300)}
+  },200);
 },{passive:true});
-document.addEventListener('touchcancel',()=>{bkSw=null},{passive:true});
+document.addEventListener('touchcancel',()=>{if(bkSw&&bkSw.on){const m=mainEl();if(m){m.style.transition='transform .2s ease-out';m.style.transform='translateX(0)';setTimeout(()=>{m.style.transition='';m.style.transform=''},220)}}bkSw=null},{passive:true});
 document.addEventListener('input',e=>{
   const t=e.target;
   if('pt' in t.dataset){fitPT(t);const o=S.find(x=>x.id===t.dataset.pt);if(o){o.t=t.value;saveSoon()}return}
