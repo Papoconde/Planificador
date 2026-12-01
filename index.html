@@ -480,6 +480,8 @@ body.dark .wdlg .sumrow{background:#2a2a2a}
 @media(min-width:701px){.side .nav{display:flex;align-items:center;gap:10px}.side .nav .ico{display:flex;align-items:center;justify-content:center;flex-shrink:0}}
 
 /* PC: saludo grande y bien ajustado dentro de la columna */
+/* móvil: el texto no entra en la columna de la foto */
+@media(max-width:700px){.hero-d,.hero-h,.hero-t,.hero-s,.hero-n{max-width:56%}.hero-h{font-size:38px}}
 @media(min-width:701px){.hero-h{font-size:58px;line-height:1.02;word-spacing:.04em}.hero{padding:26px 26px 22px}}
 /* móvil: barra inferior flotante tipo Instagram y botón + más pequeño */
 @media(max-width:700px){
@@ -901,7 +903,7 @@ function resumenHtml(){
   const proximas=act().filter(refDia).sort(byRef).slice(0,4);
   const h=hoyD.getHours();
   const perf=perfilCfg();
-  const SALUDOS={d:['Buenos días','Buen día','Arriba ese ánimo','Empieza con calma','A por el día'],t:['Buenas tardes','Buena tarde','Qué tal la tarde','Ya llevas buena parte del día','Sigue así'],n:['Buenas noches','Buena noche','Cierra el día bien','Repasa el día y descansa','Hora de bajar el ritmo']};
+  const SALUDOS={d:['Buenos días','Buen día','Arriba ese ánimo','Empieza con calma','A por el día','Buen comienzo','Día nuevo'],t:['Buenas tardes','Buena tarde','Qué tal la tarde','Buena parte del día','Sigue así','Vas bien','Tarde de avance'],n:['Buenas noches','Buena noche','Cierra el día bien','Repasa el día','Hora de bajar el ritmo','Descansa','Buen cierre']};
   const franja=(h>=6&&h<13)?'d':(h>=13&&h<20)?'t':'n';
   const saludo=SALUDOS[franja][(h*7+hoyD.getDate())%SALUDOS[franja].length];
   const FRASES={vacia:['Semana libre. Buen momento para pensar en algo que te apetezca.','Nada apuntado esta semana. Puedes usarla para ir un poco por delante.','Semana sin nada. Aprovéchala para respirar o para adelantar algo.'],cero:['Todavía no has empezado. Coge la tarea más fácil y ya verás cómo se mueve todo.','Empezar es lo que más cuesta. Con una sola tarea hecha la semana cambia.','Aún no has marcado nada. Una tarea y ya vas.'],poco:['Vas arrancando. Un par más y la semana empieza a tener otro color.','Buen ritmo para empezar. Sigue así, que se nota.','Ya has dado el primer paso. Ahora a por el siguiente.'],mucho:['Vas muy bien, te queda poco para cerrar la semana.','Ya casi está. Aguanta un poco más y la semana queda cerrada.','Te falta muy poco. Lo estás haciendo genial.'],hecha:['¡Semana completa! Buen trabajo.','Semana cerrada. Ahora descansa un rato, te lo has ganado.','Todo hecho. Disfruta del resto del día sin pendientes.']};
@@ -952,7 +954,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-74';
+const APP_VER='v-wiz-75';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
