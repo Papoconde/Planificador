@@ -481,7 +481,7 @@ body.dark .wdlg .sumrow{background:#2a2a2a}
 
 /* PC: saludo grande y bien ajustado dentro de la columna */
 /* móvil: el texto no entra en la columna de la foto */
-@media(max-width:700px){.hero-d,.hero-h,.hero-t,.hero-s,.hero-n{max-width:56%}.hero-h{font-size:38px}}
+@media(max-width:700px){.hero-d,.hero-h,.hero-t,.hero-s,.hero-n,.hero-f{max-width:56%}.hero-h{font-size:38px}}
 @media(min-width:701px){.hero-h{font-size:58px;line-height:1.02;word-spacing:.04em}.hero{padding:26px 26px 22px}}
 /* móvil: barra inferior flotante tipo Instagram y botón + más pequeño */
 @media(max-width:700px){
@@ -954,7 +954,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-75';
+const APP_VER='v-wiz-76';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
