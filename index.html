@@ -985,7 +985,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-91';
+const APP_VER='v-wiz-92';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1136,7 +1136,7 @@ function pageHtml2(o){
     <div class="picon" style="color:${g}">${ico}</div>
     <textarea id="ptitle" class="ptitle" rows="1" data-pt="${o.id}" placeholder="Sin título">${esc(o.t)}</textarea>
     <div class="pchips"><span class="pill" style="background:${g}22;color:${g}">${esc(gLabel(o.g))}</span>${chips}${o.h?'<span class="pill">✅ Hecha</span>':''}</div>
-    ${o.tr?`<div class="pdesc box">${o.d?esc(o.d):'<span class="mut">Pendiente de resumir…</span>'}<details class="ptr"><summary>Transcripción completa</summary><div>${esc(o.tr)}</div></details></div>`:o.d?`<div class="pdesc">${esc(o.d)}</div>`:''}
+    ${o.tr?`<div class="pdesc box">${o.d?fmtInline(esc(o.d)):'<span class="mut">Pendiente de resumir…</span>'}<details class="ptr"><summary>Transcripción completa</summary><div>${fmtInline(esc(o.tr))}</div></details></div>`:o.d?`<div class="pdesc">${fmtInline(esc(o.d))}</div>`:''}
     ${pEdit?`<div class="pgrid">${props}</div>`:''}
     ${(!bodyEdit&&hasFmt(o.cu))?`<div class="pbodyv" data-bodyedit>${bodyHtml(o.cu)}</div>`:`<div class="pbody" contenteditable="true" spellcheck="true" data-ed="cu" data-pid="${o.id}">${edHtml(o.cu)}</div>`}
   </div>`;
