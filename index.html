@@ -249,6 +249,13 @@ h1,.ptitle,.tt{text-wrap:pretty}
  .fab{margin-top:-30px}
 }
 .dbadge[data-dpick]{cursor:pointer}
+.fmtbar{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;gap:4px;justify-content:center;background:#fff;border:1px solid #e6e5e1;border-radius:999px;padding:6px;z-index:260;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.fmtbar.on{display:flex}
+.fmtbar button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:9px 4px;border-radius:999px;color:#37352f;white-space:nowrap}
+.fmtbar button:active{background:#efefed}
+body.dark .fmtbar{background:#2a2a2a;border-color:#3a3a3a}
+body.dark .fmtbar button{color:#e8e6e1}
+body.dark .fmtbar button:active{background:#3a3a3a}
 @keyframes pushIn{from{transform:translateX(-28%);opacity:.55}to{transform:translateX(0);opacity:1}}
 #main.pushin{animation:pushIn .28s cubic-bezier(.2,.7,.3,1)}
 @media (prefers-reduced-motion:reduce){#main.pushin{animation:none}}
@@ -1449,6 +1456,43 @@ document.addEventListener('change',e=>{
     fr.readAsDataURL(t.files[0]);
   }
 });
+/* barra de formato al escribir en una página: Normal, Título, Anotación, Enlace (se aplica a lo seleccionado) */
+const fbar=document.createElement('div');
+fbar.className='fmtbar';
+fbar.innerHTML='<button type="button" data-fa="normal">Normal</button><button type="button" data-fa="titulo">Título</button><button type="button" data-fa="nota">Anotación</button><button type="button" data-fa="enlace">Enlace</button>';
+document.body.appendChild(fbar);
+function fbarSync(){const a=document.activeElement;fbar.classList.toggle('on',!!(a&&a.classList&&a.classList.contains('pbody')))}
+document.addEventListener('focusin',fbarSync);
+document.addEventListener('focusout',()=>setTimeout(fbarSync,0));
+if(window.visualViewport){const vv=visualViewport;const upd=()=>{const off=Math.max(0,innerHeight-(vv.height+vv.offsetTop));fbar.style.bottom='calc('+off+'px + 8px + env(safe-area-inset-bottom))'};vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd)}
+['pointerdown','mousedown'].forEach(ev=>fbar.addEventListener(ev,e=>{if(e.target.closest('[data-fa]'))e.preventDefault()}));
+function fbarApply(kind){
+  const ta=document.querySelector('textarea.pbody');if(!ta)return;
+  const v=ta.value;const s0=ta.selectionStart,e0=ta.selectionEnd;
+  const ls=v.lastIndexOf('\n',s0-1)+1;let le=v.indexOf('\n',e0);if(le<0)le=v.length;
+  const sel=v.slice(s0,e0);
+  let a=s0,b=e0,txt=sel;
+  if(kind==='titulo'){
+    const lines=v.slice(ls,le).split('\n');const ne=lines.filter(l=>l.trim());
+    const todos=ne.length&&ne.every(l=>/^##\s/.test(l));
+    txt=lines.map(l=>!l.trim()?l:todos?l.replace(/^##\s+/,''):(/^##\s/.test(l)?l:'## '+l)).join('\n');
+    a=ls;b=le;
+  }else if(kind==='nota'){
+    if(!sel)return;
+    const envuelta=sel.length>2&&sel[0]==='_'&&sel[sel.length-1]==='_';
+    txt=envuelta?sel.slice(1,-1):'_'+sel+'_';
+  }else if(kind==='enlace'){
+    const url=(prompt('Dirección del enlace','https://')||'').trim();if(!url)return;
+    txt='['+(sel||'texto')+']('+url+')';
+  }else if(kind==='normal'){
+    a=ls;b=le;
+    txt=v.slice(ls,le).split('\n').map(l=>l.replace(/^##\s+/,'')).join('\n').replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)]|$)/g,'$1$2');
+  }
+  ta.value=v.slice(0,a)+txt+v.slice(b);
+  ta.focus();ta.setSelectionRange(a,a+txt.length);
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
+fbar.addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!b)return;e.preventDefault();fbarApply(b.dataset.fa)});
 document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary')||e.target.closest('a'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){bodyEdit=false;render()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
@@ -1746,7 +1790,8 @@ async function afterLogin(){
     S=d.rows.map(fromArr);
     if(d.bias&&typeof d.bias==='object')prioBiasData=d.bias;
     try{localStorage.setItem('planner-v3',JSON.stringify(d))}catch(e){}
-    render();
+    const enEdicion=document.activeElement&&document.activeElement.classList&&(document.activeElement.classList.contains('pbody')||document.activeElement.classList.contains('ptitle'));
+    if(!enEdicion)render();
   }).subscribe();
 }
 (async()=>{
