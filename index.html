@@ -674,7 +674,8 @@ function card(o,hora,sinTick,drag){
     <div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}${o.pr?`<span class="pill" style="background:${PRC[o.pr]||'#efefed'}22">${esc(o.pr)}</span>`:''}${hora&&o.fr?`<span class="pill">🕒 ${esc(o.fr)}</span>`:''}</div></div></div>`;
 }
 /* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
-const sinGuion=o=>o.f==='Reel'&&!(o.cu||'').trim();
+/* la sección «## 💡 Idea» (contexto de la idea) no cuenta como guion */
+const sinGuion=o=>o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*💡\s*Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
 /* dentro de «Por grabar», primero las que no tienen guion */
 /* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
 const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
@@ -954,7 +955,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-77';
+const APP_VER='v-wiz-78';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
