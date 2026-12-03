@@ -848,7 +848,8 @@ function calHtml(){
 
 function agendaHtml(){
   if(!selDay)return '<p class="mut" style="margin-top:14px">Toca un día para ver sus tareas.</p>';
-  const list=act().filter(o=>(o.di||o.fl||'').slice(0,10)===selDay&&(calG==='Todos'||o.g===calG)).sort((a,b)=>(a.fr||'').localeCompare(b.fr||''));
+  /* mismo criterio que el calendario: en Redes cuenta la fecha de publicación; las publicaciones hechas también salen */
+  const list=S.filter(o=>{if(calG!=='Todos'&&o.g!==calG)return false;const f=(o.di||o.fl||'').slice(0,10);if(o.g==='Redes'){if((o.pu||'').slice(0,10)===selDay)return true;return !o.h&&f===selDay}return !o.h&&f===selDay}).sort((a,b)=>(a.fr||'').localeCompare(b.fr||''));
   const d=new Date(selDay+'T12:00:00');
   const _dl=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return `<div class="grp" style="margin-top:18px">${(_dl.charAt(0).toUpperCase()+_dl.slice(1)).replace(' De ',' de ')} <button class="btn" style="margin-left:auto" data-newday="${selDay}">＋ tarea</button></div>`+(calG==='Todos'?GCAL:[]).filter(e=>e.d===selDay).map(e=>`<div class="gev" style="margin-top:8px">📅 ${esc(e.t)} <span>${esc(e.h)}</span></div>`).join('')+(list.map(o=>card(o)).join('')||'<p class="mut">Nada este día.</p>');
 }
@@ -979,7 +980,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-85';
+const APP_VER='v-wiz-86';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
