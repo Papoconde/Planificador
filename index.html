@@ -705,7 +705,7 @@ const isMk=o=>!!o.mk&&o.mk===mesKey();
 /* título visible: si la idea no tiene título, se usa su primer texto (contenido o descripción) */
 const tituloVis=o=>{if(o.t&&String(o.t).trim())return String(o.t);const txt=[o.cu,o.d].map(x=>String(x||'')).join('\n').split('\n').map(l=>l.replace(/^##\s+/,'').replace(/\*\*/g,'').replace(/(^|\s)_([^_]+)_/g,'$1$2').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim()).find(l=>l);return txt||'Sin título'};
 function redCard(o){
-  const mk=o.pr==='Idea'?`<button type="button" class="mkb${isMk(o)?' on':''}" data-mk="${o.id}" title="Idea favorita de este mes">${ico('check',14)}</button>`:'';
+  const mk='';
   const fav=o.pr==='Idea'&&isMk(o)?'<span class="pill favp">Favorita de este mes</span>':'';
   return `<div class="item ${o.h?'done':''}${o.pr==='Idea'&&isMk(o)?' favc':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
     <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>${fav?`<div class="meta" style="margin-top:6px">${fav}</div>`:''}
@@ -985,7 +985,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-88';
+const APP_VER='v-wiz-89';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
