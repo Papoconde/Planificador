@@ -970,7 +970,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-83';
+const APP_VER='v-wiz-84';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1484,6 +1484,8 @@ function edToMd(root){
     return inl(c).replace(/\u00a0/g,' ');
   }).join('\n');
 }
+/* en el editor, tocar un enlace lo abre (si no estás seleccionando texto) */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.pbody a');if(!a)return;const sel=window.getSelection();if(sel&&!sel.isCollapsed)return;e.preventDefault();if(a.href)window.open(a.href,'_blank','noopener')});
 document.addEventListener('input',e=>{const ed=e.target.closest&&e.target.closest('[data-ed]');if(!ed)return;const o=S.find(x=>x.id===ed.dataset.pid);if(o){o[ed.dataset.ed]=edToMd(ed);saveSoon()}});
 const fbar=document.createElement('div');
 fbar.className='fmtbar';
