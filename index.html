@@ -249,6 +249,9 @@ h1,.ptitle,.tt{text-wrap:pretty}
  .fab{margin-top:-30px}
 }
 .dbadge[data-dpick]{cursor:pointer}
+.mkb{width:28px;height:28px;border-radius:50%;border:1.5px solid #c8c7c3;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;color:transparent;cursor:pointer}
+.mkb svg{width:14px;height:14px}
+.mkb.on{background:#2383e2;border-color:#2383e2;color:#fff}
 .fmtbar{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;gap:4px;justify-content:center;background:#fff;border:1px solid #e6e5e1;border-radius:999px;padding:6px;z-index:260;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .fmtbar.on{display:flex}
 .fmtbar button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:9px 4px;border-radius:999px;color:#37352f;white-space:nowrap}
@@ -610,7 +613,7 @@ body.dark .qsearch{background:#232323;border-color:#333;color:#e8e6e1}
 <script>
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('textarea,input,[contenteditable]'))e.preventDefault()});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest||!e.target.closest('textarea,input,[contenteditable]'))e.preventDefault()});
-const K=['t','h','g','sg','a','p','ty','pr','e','f','tv','hs','du','fr','d','n','fl','di','pu','cu','tr','hAt','urg'];
+const K=['t','h','g','sg','a','p','ty','pr','e','f','tv','hs','du','fr','d','n','fl','di','pu','cu','tr','hAt','urg','mk'];
 const L={g:['Universidad','Redes','Personal','WithDesign'],sg:['🎬 Vídeos','📌 Otros','🖌️ Diseño'],a:['Inglés','Proyecto I','Infografía','Diseño crítico','Cultura visual'],p:['Alta','Media','Baja'],ty:['Obligatorio','⏩ Adelanto','Opcional','Entrega'],pr:['Idea','Por grabar','Grabado','Editado','Subido'],e:['Sin estado','Sin empezar','En curso','Listo'],f:['Reel','Carrusel'],tv:['Logo / curiosidad','Rebrand','Tipografía','Opinión','Reto','Personal']};
 const PROPS=[
  {k:'t',l:'Tarea',type:'text'},{k:'h',l:'Hecho',type:'check'},
@@ -692,10 +695,16 @@ const sinGuion=o=>o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*💡\s*Ide
 /* dentro de «Por grabar», primero las que no tienen guion */
 /* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
 const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
-const ordRedes=(rs,p)=>(p==='Idea'||p==='Subido')?rs:rs.slice().sort((a,b)=>((p==='Por grabar')?((sinGuion(b)?1:0)-(sinGuion(a)?1:0)):0)||((sinFecha(b)?1:0)-(sinFecha(a)?1:0)));
+const ordRedes=(rs,p)=>(p==='Idea')?rs.slice().sort((a,b)=>(isMk(b)?1:0)-(isMk(a)?1:0)):(p==='Subido')?rs:rs.slice().sort((a,b)=>((p==='Por grabar')?((sinGuion(b)?1:0)-(sinGuion(a)?1:0)):0)||((sinFecha(b)?1:0)-(sinFecha(a)?1:0)));
+/* marca de «idea favorita de este mes»: vale solo el mes en que se pone, así se quita sola el día 1 */
+const mesKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const isMk=o=>!!o.mk&&o.mk===mesKey();
+/* título visible: si la idea no tiene título, se usa su primer texto (contenido o descripción) */
+const tituloVis=o=>{if(o.t&&String(o.t).trim())return String(o.t);const txt=[o.cu,o.d].map(x=>String(x||'')).join('\n').split('\n').map(l=>l.replace(/^##\s+/,'').replace(/\*\*/g,'').replace(/(^|\s)_([^_]+)_/g,'$1$2').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim()).find(l=>l);return txt||'Sin título'};
 function redCard(o){
+  const mk=o.pr==='Idea'?`<button type="button" class="mkb${isMk(o)?' on':''}" data-mk="${o.id}" title="Idea favorita de este mes">${ico('check',14)}</button>`:'';
   return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
-    <a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a>
+    <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>
     <div class="meta">${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
@@ -970,7 +979,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-84';
+const APP_VER='v-wiz-85';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1364,6 +1373,7 @@ function openDatePick(id){
   // abre el calendario nada más tocar la fecha (si el navegador lo permite)
   try{inp.showPicker()}catch(err){inp.focus()}
 }
+document.addEventListener('click',e=>{const mb=e.target.closest&&e.target.closest('[data-mk]');if(!mb)return;e.preventDefault();e.stopPropagation();const o=S.find(x=>x.id===mb.dataset.mk);if(!o)return;o.mk=isMk(o)?'':mesKey();persist();render()},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-dpick]');if(!b)return;
   e.preventDefault();e.stopPropagation();openDatePick(b.dataset.dpick);
