@@ -256,6 +256,13 @@ h1,.ptitle,.tt{text-wrap:pretty}
 body.dark .fmtbar{background:#2a2a2a;border-color:#3a3a3a}
 body.dark .fmtbar button{color:#e8e6e1}
 body.dark .fmtbar button:active{background:#3a3a3a}
+.fmtbar button.on{background:#e6f0fb;color:#1a5fb4}
+body.dark .fmtbar button.on{background:#2f3d52;color:#9cc3ff}
+.pbody{overflow-wrap:break-word;white-space:normal;-webkit-user-modify:read-write-plaintext-only}
+.pbody h3{font-size:22px;font-weight:700;margin:14px 0 6px;line-height:1.3}
+.pbody i{font-style:italic;font-size:.82em;opacity:.38}
+.pbody i::before{content:'🎞 ';font-style:normal}
+.pbody a{color:#2383e2;text-decoration:underline}
 @keyframes pushIn{from{transform:translateX(-28%);opacity:.55}to{transform:translateX(0);opacity:1}}
 #main.pushin{animation:pushIn .28s cubic-bezier(.2,.7,.3,1)}
 @media (prefers-reduced-motion:reduce){#main.pushin{animation:none}}
@@ -963,7 +970,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-78';
+const APP_VER='v-wiz-79';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1116,7 +1123,7 @@ function pageHtml2(o){
     <div class="pchips"><span class="pill" style="background:${g}22;color:${g}">${esc(gLabel(o.g))}</span>${chips}${o.h?'<span class="pill">✅ Hecha</span>':''}</div>
     ${o.tr?`<div class="pdesc box">${o.d?esc(o.d):'<span class="mut">Pendiente de resumir…</span>'}<details class="ptr"><summary>Transcripción completa</summary><div>${esc(o.tr)}</div></details></div>`:o.d?`<div class="pdesc">${esc(o.d)}</div>`:''}
     ${pEdit?`<div class="pgrid">${props}</div>`:''}
-    ${(!bodyEdit&&hasFmt(o.cu))?`<div class="pbodyv" data-bodyedit>${bodyHtml(o.cu)}</div>`:`<textarea class="pbody" data-pf="cu" data-pid="${o.id}" placeholder="Escribe aquí...">${esc(o.cu)}</textarea>`}
+    ${(!bodyEdit&&hasFmt(o.cu))?`<div class="pbodyv" data-bodyedit>${bodyHtml(o.cu)}</div>`:`<div class="pbody" contenteditable="true" spellcheck="true" data-ed="cu" data-pid="${o.id}">${edHtml(o.cu)}</div>`}
   </div>`;
 }
 function pageHtml2Old(o){
@@ -1456,44 +1463,76 @@ document.addEventListener('change',e=>{
     fr.readAsDataURL(t.files[0]);
   }
 });
-/* barra de formato al escribir en una página: Normal, Título, Anotación, Enlace (se aplica a lo seleccionado) */
+/* editor de página con formato visible: nunca se ven los signos; se guarda como texto con marcas */
+function edHtml(t){
+  return String(t||'').split('\n').map(l=>{const m=l.match(/^##\s+(.*)$/);return m?'<h3>'+fmtInline(esc(m[1]))+'</h3>':'<div>'+(l.trim()?fmtInline(esc(l)):'<br>')+'</div>'}).join('');
+}
+function edToMd(root){
+  const inl=n=>{let out='';n.childNodes.forEach(c=>{
+    if(c.nodeType===3){out+=c.textContent;return}
+    if(c.nodeType!==1||c.tagName==='BR')return;
+    const k=inl(c),t=c.tagName;
+    if(t==='B'||t==='STRONG')out+='**'+k+'**';
+    else if(t==='I'||t==='EM')out+='_'+k+'_';
+    else if(t==='A'){const h=c.getAttribute('href')||'';out+=(k===h)?h:'['+k+']('+h+')'}
+    else out+=k;
+  });return out};
+  return Array.from(root.childNodes).map(c=>{
+    if(c.nodeType===3)return c.textContent;
+    if(c.nodeType!==1)return '';
+    if(c.tagName==='H3')return '## '+inl(c);
+    return inl(c).replace(/\u00a0/g,' ');
+  }).join('\n');
+}
+document.addEventListener('input',e=>{const ed=e.target.closest&&e.target.closest('[data-ed]');if(!ed)return;const o=S.find(x=>x.id===ed.dataset.pid);if(o){o[ed.dataset.ed]=edToMd(ed);saveSoon()}});
 const fbar=document.createElement('div');
 fbar.className='fmtbar';
 fbar.innerHTML='<button type="button" data-fa="normal">Normal</button><button type="button" data-fa="titulo">Título</button><button type="button" data-fa="nota">Anotación</button><button type="button" data-fa="enlace">Enlace</button>';
 document.body.appendChild(fbar);
-function fbarSync(){const a=document.activeElement;fbar.classList.toggle('on',!!(a&&a.classList&&a.classList.contains('pbody')))}
+const edActivo=()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.ed?a:null};
+function fbarSync(){fbar.classList.toggle('on',!!edActivo());fbarState()}
+function fbarState(){
+  const ed=edActivo();if(!ed)return;
+  const bloque=String(document.queryCommandValue('formatBlock')||'').replace(/[<>]/g,'').toLowerCase();
+  const titulo=bloque==='h3';
+  const nota=document.queryCommandState('italic');
+  const sel=window.getSelection();const nodo=sel&&sel.anchorNode;const el=nodo&&(nodo.nodeType===1?nodo:nodo.parentElement);
+  const enlace=!!(el&&el.closest&&el.closest('a'));
+  const est={titulo,nota,enlace,normal:!titulo&&!nota&&!enlace};
+  fbar.querySelectorAll('[data-fa]').forEach(b=>b.classList.toggle('on',!!est[b.dataset.fa]));
+}
 document.addEventListener('focusin',fbarSync);
 document.addEventListener('focusout',()=>setTimeout(fbarSync,0));
+document.addEventListener('selectionchange',()=>{if(edActivo())fbarState()});
 if(window.visualViewport){const vv=visualViewport;const upd=()=>{const off=Math.max(0,innerHeight-(vv.height+vv.offsetTop));fbar.style.bottom='calc('+off+'px + 8px + env(safe-area-inset-bottom))'};vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd)}
 ['pointerdown','mousedown'].forEach(ev=>fbar.addEventListener(ev,e=>{if(e.target.closest('[data-fa]'))e.preventDefault()}));
 function fbarApply(kind){
-  const ta=document.querySelector('textarea.pbody');if(!ta)return;
-  const v=ta.value;const s0=ta.selectionStart,e0=ta.selectionEnd;
-  const ls=v.lastIndexOf('\n',s0-1)+1;let le=v.indexOf('\n',e0);if(le<0)le=v.length;
-  const sel=v.slice(s0,e0);
-  let a=s0,b=e0,txt=sel;
+  const ed=edActivo();if(!ed)return;
+  ed.focus();
+  const sel=window.getSelection();const nodo=sel.anchorNode;const el=nodo&&(nodo.nodeType===1?nodo:nodo.parentElement);
   if(kind==='titulo'){
-    const lines=v.slice(ls,le).split('\n');const ne=lines.filter(l=>l.trim());
-    const todos=ne.length&&ne.every(l=>/^##\s/.test(l));
-    txt=lines.map(l=>!l.trim()?l:todos?l.replace(/^##\s+/,''):(/^##\s/.test(l)?l:'## '+l)).join('\n');
-    a=ls;b=le;
+    const bloque=String(document.queryCommandValue('formatBlock')||'').replace(/[<>]/g,'').toLowerCase();
+    document.execCommand('formatBlock',false,bloque==='h3'?'p':'h3');
   }else if(kind==='nota'){
-    if(!sel)return;
-    const envuelta=sel.length>2&&sel[0]==='_'&&sel[sel.length-1]==='_';
-    txt=envuelta?sel.slice(1,-1):'_'+sel+'_';
+    document.execCommand('italic');
   }else if(kind==='enlace'){
-    const url=(prompt('Dirección del enlace','https://')||'').trim();if(!url)return;
-    txt='['+(sel||'texto')+']('+url+')';
+    const a=el&&el.closest&&el.closest('a');
+    if(a){document.execCommand('unlink');}
+    else{
+      const url=(prompt('Dirección del enlace','https://')||'').trim();if(!url)return;
+      if(sel.isCollapsed){document.execCommand('insertHTML',false,'<a href="'+url.replace(/"/g,'')+'">'+url+'</a>')}
+      else{document.execCommand('createLink',false,url)}
+    }
   }else if(kind==='normal'){
-    a=ls;b=le;
-    txt=v.slice(ls,le).split('\n').map(l=>l.replace(/^##\s+/,'')).join('\n').replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)]|$)/g,'$1$2');
+    document.execCommand('formatBlock',false,'p');
+    if(document.queryCommandState('italic'))document.execCommand('italic');
+    document.execCommand('unlink');
   }
-  ta.value=v.slice(0,a)+txt+v.slice(b);
-  ta.focus();ta.setSelectionRange(a,a+txt.length);
-  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  ed.dispatchEvent(new Event('input',{bubbles:true}));
+  fbarState();
 }
 fbar.addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!b)return;e.preventDefault();fbarApply(b.dataset.fa)});
-document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary')||e.target.closest('a'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus();ta.setSelectionRange(0,0)}});
+document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary')||e.target.closest('a'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus()}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){bodyEdit=false;render()}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
 /* compartir la página de esta tarea tal cual se ve en la app: un archivo HTML que se abre en el navegador y se puede bajar entero */
