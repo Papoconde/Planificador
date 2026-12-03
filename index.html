@@ -252,6 +252,9 @@ h1,.ptitle,.tt{text-wrap:pretty}
 .mkb{width:28px;height:28px;border-radius:50%;border:1.5px solid #c8c7c3;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;color:transparent;cursor:pointer}
 .mkb svg{width:14px;height:14px}
 .mkb.on{background:#2383e2;border-color:#2383e2;color:#fff}
+.item.favc{background:rgba(35,131,226,.12)}
+body.dark .item.favc{background:rgba(35,131,226,.18)}
+.pill.favp{background:#2383e2;color:#fff;font-weight:600}
 .fmtbar{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;gap:4px;justify-content:center;background:#fff;border:1px solid #e6e5e1;border-radius:999px;padding:6px;z-index:260;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .fmtbar.on{display:flex}
 .fmtbar button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:9px 4px;border-radius:999px;color:#37352f;white-space:nowrap}
@@ -703,8 +706,9 @@ const isMk=o=>!!o.mk&&o.mk===mesKey();
 const tituloVis=o=>{if(o.t&&String(o.t).trim())return String(o.t);const txt=[o.cu,o.d].map(x=>String(x||'')).join('\n').split('\n').map(l=>l.replace(/^##\s+/,'').replace(/\*\*/g,'').replace(/(^|\s)_([^_]+)_/g,'$1$2').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim()).find(l=>l);return txt||'Sin título'};
 function redCard(o){
   const mk=o.pr==='Idea'?`<button type="button" class="mkb${isMk(o)?' on':''}" data-mk="${o.id}" title="Idea favorita de este mes">${ico('check',14)}</button>`:'';
-  return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
-    <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>
+  const fav=o.pr==='Idea'&&isMk(o)?'<span class="pill favp">Favorita de este mes</span>':'';
+  return `<div class="item ${o.h?'done':''}${o.pr==='Idea'&&isMk(o)?' favc':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
+    <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>${fav?`<div class="meta" style="margin-top:6px">${fav}</div>`:''}
     <div class="meta">${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
@@ -980,7 +984,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-86';
+const APP_VER='v-wiz-87';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1411,6 +1415,23 @@ document.addEventListener('touchend',e=>{
     const b=volverBtn();if(b)b.click();
     const n=mainEl();if(n){n.style.transition='none';n.style.transform='';n.style.filter='';n.style.opacity='';n.classList.remove('pushin');void n.offsetWidth;n.style.transition='';n.classList.add('pushin');setTimeout(()=>n.classList.remove('pushin'),300)}
   },200);
+},{passive:true});
+/* deslizar a la derecha sobre una idea la marca como favorita del mes (o la desmarca) */
+let mkSw=null;
+document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('.item');const b=c&&c.querySelector('[data-mk]');if(!b||e.touches.length!==1||(typeof tdrag!=='undefined'&&tdrag&&tdrag.on)){mkSw=null;return}mkSw={el:c,id:b.dataset.mk,x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),on:false,dx:0};},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!mkSw||e.touches.length!==1)return;
+  const c=e.touches[0];const dx=c.clientX-mkSw.x,dy=c.clientY-mkSw.y;
+  if(!mkSw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){mkSw=null;return}if(dx>12&&dx>Math.abs(dy)*1.5)mkSw.on=true;else return}
+  mkSw.dx=Math.max(0,dx);mkSw.el.style.transition='none';mkSw.el.style.transform='translateX('+Math.min(mkSw.dx,140)+'px)';
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!mkSw)return;const w=mkSw;mkSw=null;
+  const c=e.changedTouches[0];const dx=c.clientX-w.x,dy=c.clientY-w.y,dt=Date.now()-w.t;
+  if(!w.on){return}
+  w.el.style.transition='transform .2s ease-out';w.el.style.transform='translateX(0)';
+  setTimeout(()=>{w.el.style.transition='';w.el.style.transform=''},220);
+  if(dx>=90&&Math.abs(dy)<50&&dt<800){window.__swBlock=Date.now();const o=S.find(x=>x.id===w.id);if(o){o.mk=isMk(o)?'':mesKey();persist();render()}}
 },{passive:true});
 document.addEventListener('touchcancel',()=>{if(bkSw&&bkSw.on){const m=mainEl();if(m){m.style.transition='transform .2s ease-out,filter .2s,opacity .2s';m.style.transform='translateX(0)';m.style.filter='none';m.style.opacity='1';setTimeout(()=>{m.style.transition='';m.style.transform='';m.style.filter='';m.style.opacity=''},220)}}bkSw=null},{passive:true});
 document.addEventListener('input',e=>{
