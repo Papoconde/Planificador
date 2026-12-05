@@ -1007,7 +1007,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-119';
+const APP_VER='v-wiz-120';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1149,8 +1149,9 @@ function bodyHtml(t){
   if(open)out+='</details>';
   return out;
 }
-let pEdit=false;
+let pEdit=false,pEdId=null;
 function pageHtml2(o){
+  if(pEdId!==o.id){pEdId=o.id;pEdit=false}
   const g=gc(o.g);
   const ico=o.g==='Redes'?'🎬':o.g==='Personal'?'🏠':o.g==='WithDesign'?'🖌️':'🎓';
   const props=visibleKeys(o).filter(k=>k!=='cu').map(k=>propRow(o,P[k])).join('');
