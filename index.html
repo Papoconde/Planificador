@@ -710,7 +710,7 @@ function card(o,hora,sinTick,drag){
 }
 /* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
 /* la sección «## 💡 Idea» (contexto de la idea) no cuenta como guion */
-const sinGuion=o=>o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*💡\s*Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
+const sinGuion=o=>o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*(?:💡\s*)?Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
 /* dentro de «Por grabar», primero las que no tienen guion */
 /* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
 const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
@@ -1001,7 +1001,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-107';
+const APP_VER='v-wiz-108';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
