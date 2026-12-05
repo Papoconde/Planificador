@@ -623,7 +623,7 @@ const L={g:['Universidad','Redes','Personal','WithDesign'],sg:['🎬 Vídeos','�
 const PROPS=[
  {k:'t',l:'Tarea',type:'text'},{k:'h',l:'Hecho',type:'check'},
  {k:'g',l:'Grupo',type:'sel'},{k:'a',l:'Asignatura',type:'sel'},{k:'p',l:'Prioridad',type:'sel'},
- {k:'ty',l:'Tipo',type:'sel'},{k:'pr',l:'Progreso',type:'sel'},{k:'e',l:'Estado',type:'sel'},{k:'f',l:'Formato',type:'sel'},{k:'tv',l:'Tipo de vídeo',type:'sel'},
+ {k:'ty',l:'Tipo',type:'sel'},{k:'pr',l:'Progreso',type:'sel'},{k:'e',l:'Estado',type:'sel'},{k:'f',l:'Formato',type:'sel'},{k:'tv',l:'Tipo de vídeo',type:'sel'},{k:'sgu',l:'Guion',type:'guion'},
  {k:'hs',l:'Hashtags',type:'text'},{k:'du',l:'Duración',type:'text'},{k:'fr',l:'Franja',type:'text'},
  {k:'d',l:'Descripción',type:'area'},{k:'n',l:'Notas',type:'area'},
  {k:'fl',l:'Fecha límite',type:'date'},{k:'di',l:'Día',type:'date'},{k:'pu',l:'Publicación',type:'date'},
@@ -696,7 +696,8 @@ function visibleKeys(d){
   else if(d.g==='Redes'){ks.push('pr','f','tv','n'); if(d.f)ks.push('d','hs','pu');}
   else if(d.g){ks.push('e','di','fl');}
   if(!ks.includes('d'))ks.push('d');
-  ks.push('h','cu');
+  ks.push('h'); if(d.g==='Redes'&&d.f==='Reel')ks.push('sgu');
+  ks.push('cu');
   return ks;
 }
 
@@ -1006,7 +1007,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-116';
+const APP_VER='v-wiz-118';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1105,6 +1106,7 @@ function propRow(o,p){
   const id=o.id;
   let ctl;
   if(p.type==='check')ctl=`<input type="checkbox" data-pf="h" data-pid="${id}" ${o.h?'checked':''} style="width:18px;height:18px">`;
+  else if(p.type==='guion')ctl=`<input type="checkbox" data-guion="${id}" ${hasGuion(o)?'checked':''} style="width:18px;height:18px">`;
   else if(p.type==='sel')ctl=`<select data-pf="${p.k}" data-pid="${id}"><option value="">—</option>${opts(L[p.k],o[p.k]||'')}</select>`;
   else if(p.type==='date')ctl=`<input type="date" data-pf="${p.k}" data-pid="${id}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31" value="${esc((o[p.k]||'').slice(0,10))}">`;
   else if(p.k==='fr')ctl=frCtl(o,id);
