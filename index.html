@@ -987,7 +987,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-97';
+const APP_VER='v-wiz-98';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1477,7 +1477,17 @@ document.addEventListener('click',e=>{const r=e.target.closest('[data-rf]');if(!
 document.addEventListener('click',e=>{const m=e.target.closest('[data-tordmenu]');if(m){todoMenu=!todoMenu;render();return}const t=e.target.closest('[data-tord]');if(!t)return;todoOrden=t.dataset.tord;todoMenu=false;render()});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-tgrp]');if(!g)return;todoGrp=g.dataset.tgrp;render()});
 /* al escribir se refresca la lista y el cursor sigue en el buscador */
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.qb;if(!k)return;qB[k]=e.target.value;render();const n=document.querySelector(`[data-qb="${k}"]`);if(n){n.focus();const L=n.value.length;n.setSelectionRange(L,L)}});
+/* buscador: filtra en el sitio sin volver a pintar la pantalla (repintar cerraba el teclado del iPhone) */
+const editandoTexto=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||!!a.isContentEditable)};
+let remotoPendiente=null;
+function aplicarRemoto(d){S=d.rows.map(fromArr);if(d.bias&&typeof d.bias==='object')prioBiasData=d.bias;try{localStorage.setItem('planner-v3',JSON.stringify(d))}catch(e){}render()}
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(remotoPendiente&&!editandoTexto()){const d=remotoPendiente;remotoPendiente=null;aplicarRemoto(d)}},300)});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.qb;if(!k)return;const v=e.target.value;qB[k]=v;
+  document.querySelectorAll('#main .item').forEach(el=>{const a=el.querySelector('[data-open]');const o=a&&S.find(x=>x.id===a.dataset.open);if(o)el.style.display=qOk(o,k)?'':'none'});
+  const row=e.target.closest('.qrow');const clr=row&&row.querySelector('.qclr');
+  if(v&&!clr&&row)row.querySelector('.qbtn').insertAdjacentHTML('beforebegin',`<button class="qclr" data-qclear="${k}">Borrar filtro</button>`);
+  if(!v&&clr)clr.remove();
+});
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-pquitar]'))return;savePerfil({foto:''});render()});
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -1858,11 +1868,9 @@ async function afterLogin(){
   sb.channel('planner').on('postgres_changes',{event:'*',schema:'public',table:'planner_state'},payload=>{
     const d=payload.new&&payload.new.data;
     if(!d||!Array.isArray(d.rows)||JSON.stringify(d)===lastSaved)return;
-    S=d.rows.map(fromArr);
-    if(d.bias&&typeof d.bias==='object')prioBiasData=d.bias;
-    try{localStorage.setItem('planner-v3',JSON.stringify(d))}catch(e){}
-    const enEdicion=document.activeElement&&document.activeElement.classList&&(document.activeElement.classList.contains('pbody')||document.activeElement.classList.contains('ptitle'));
-    if(!enEdicion)render();
+    /* mientras se escribe no se toca nada (repintar cierra el teclado); se aplica al salir del campo */
+    if(editandoTexto()){remotoPendiente=d;return}
+    aplicarRemoto(d);
   }).subscribe();
 }
 (async()=>{
