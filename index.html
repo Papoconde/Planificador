@@ -664,7 +664,9 @@ const PCOL={Alta:'#d44c47',Media:'#d9a20f',Baja:'#8a8880'};
 const ppill=o=>o.p?`<span title="${esc(o.p)}" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PCOL[o.p]};margin-left:4px;vertical-align:middle;align-self:center"></span>`:'';
 const ccol=o=>o.g==='Universidad'&&ACOL[o.a]?ACOL[o.a]:gc(o.g);
 const ticon=(o,z)=>{if(o.g!=='Universidad')return '';const pre=(String(o.t||'').match(/^\s*(⏩|📤|⚪)/)||[])[1];const n=(o.ty==='⏩ Adelanto'||pre==='⏩')?'fwd':(o.ty==='Entrega'||pre==='📤')?'upload':(o.ty==='Opcional'||pre==='⚪')?'opt':'';return n?ico(n,z||14)+' ':''};
-function inWeek(o){return [o.di,o.fl].some(x=>x&&x.slice(0,10)>=mon&&x.slice(0,10)<=sun)}
+function inWeek(o){return [fechaDe(o),o.di,o.fl].some(x=>x&&x.slice(0,10)>=mon&&x.slice(0,10)<=sun)}
+/* día de la semana donde se pinta: en Redes, la fecha de publicación si cae esta semana (la misma que se cambia al arrastrar) */
+const diaSemana=o=>{const f=(fechaDe(o)||'').slice(0,10);if(f>=mon&&f<=sun)return f;return (o.di||o.fl||'').slice(0,10)};
 const byFl=(a,b)=>(a.fl||'9999').localeCompare(b.fl||'9999');
 // fecha que se muestra en grande: el día en que lo haces; si no hay, la fecha límite
 const refDia=o=>o.di||o.fl||'';
@@ -987,7 +989,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-105';
+const APP_VER='v-wiz-106';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1024,7 +1026,7 @@ const pondFecha=(o,key)=>{if(o.g==='Redes'&&o.pu)o.pu=key+o.pu.slice(10);else o.
 function cardDate(o){const hasD=!!fechaDe(o);const d=hasD?new Date(fechaDe(o).slice(0,10)+'T12:00:00'):null;const mon=hasD?d.toLocaleDateString('es-ES',{month:'short'}).replace('.',''):'sin';return `<div class="item ${o.h?'done':''}" style="border-left:4px solid ${ccol(o)};align-items:center">${o.h?`<input type="checkbox" data-h="${o.id}" checked>`:''}<div class="dbadge" data-dpick="${o.id}" title="Cambiar fecha"><b>${hasD?d.getDate():'—'}</b><span>${esc(mon)}</span></div><div style="flex:1;min-width:0"><a class="tt" data-open="${o.id}">${ticon(o)}${esc(String(o.t||'Sin título').replace(/^\s*(⏩|📤|⚪)\s*/,''))}</a><div class="meta"><span class="pill gtag" style="background:rgba(127,127,127,.16);color:#c9c7c1;font-weight:600"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${gc(o.g)};margin-right:5px"></span>${esc(gLabel(o.g))}</span>${o.a?`<span class="pill">${esc(o.a)}</span>`:''}${ppill(o)}</div></div></div>`}
 function semanaTabla(){
   const dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-  const rows=act().filter(inWeek).map(o=>({o,v:(o.di||o.fl||'').slice(0,10)})).sort((a,b)=>a.v.localeCompare(b.v)||(a.o.fr||'').localeCompare(b.o.fr||''));
+  const rows=act().filter(inWeek).map(o=>({o,v:diaSemana(o)})).sort((a,b)=>a.v.localeCompare(b.v)||(a.o.fr||'').localeCompare(b.o.fr||''));
   const hk=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):(/todo el d/i.test(String(s||''))?-1:9999)};
   const porDia=dias.map((nombre,i)=>{const d=new Date(mon+'T12:00:00');d.setDate(d.getDate()+i);const key=ymd(d);const tareas=rows.filter(x=>x.v===key);const evs=GCAL.filter(e=>e.d===key);if(key<ymd(hoyD)&&!tareas.length)return '';
     const ents=[...evs.map(e=>({k:hk(e.h),html:`<div class="gev">📅 ${esc(e.t)} <span>${esc(e.h)}</span></div>`})),...tareas.map(x=>({k:hk(x.o.fr),html:card(x.o,true)}))].sort((a,b)=>a.k-b.k);
@@ -1034,7 +1036,7 @@ function semanaTabla(){
 }
 function semanaTablaOld(){
   const dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-  const rows=act().filter(inWeek).map(o=>({o,v:(o.di||o.fl||'').slice(0,10)})).sort((a,b)=>a.v.localeCompare(b.v)||(a.o.fr||'').localeCompare(b.o.fr||''));
+  const rows=act().filter(inWeek).map(o=>({o,v:diaSemana(o)})).sort((a,b)=>a.v.localeCompare(b.v)||(a.o.fr||'').localeCompare(b.o.fr||''));
   const diaNombre=v=>{const d=new Date(v+'T12:00:00');return dias[(d.getDay()+6)%7]+' '+d.getDate()};
   const cols='grid-template-columns:1.1fr 2.4fr 1fr 1fr 1fr';
   const weekStats=`<div class="stats"><div class="stat"><b>${rows.length}</b><span>tareas esta semana</span></div><div class="stat"><b style="color:${GC.Redes}">${rows.filter(x=>x.o.g==='Redes').length}</b><span>de Redes</span></div><div class="stat"><b>${new Set(rows.map(x=>x.v)).size}</b><span>días con tareas</span></div></div>`;
