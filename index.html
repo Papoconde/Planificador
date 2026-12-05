@@ -659,8 +659,10 @@ function videoDeGrabar(o){
   return c.length===1?c[0]:null;
 }
 /* en vídeos de Redes, completar no lo da por hecho: pasa a la fase siguiente (por grabar → grabado → editado) y solo se da por hecho al terminar en editado */
+/* día libre para la siguiente fase de un vídeo: el primer día desde mañana sin otro vídeo de Redes */
+const diaLibre=()=>{const base=new Date(hoyD);for(let i=1;i<=60;i++){const d=new Date(base);d.setDate(d.getDate()+i);const k=ymd(d);if(!S.some(x=>x.g==='Redes'&&!x.h&&x.pr!=='Idea'&&((x.pu||'').slice(0,10)===k||(x.di||'').slice(0,10)===k)))return k}return ''};
 function completarTarea(o,val){
-  if(val&&o.g==='Redes'&&!o.h){if(o.pr==='Por grabar'){o.pr='Grabado';return}if(o.pr==='Grabado'){o.pr='Editado';return}}
+  if(val&&o.g==='Redes'&&!o.h){if(o.pr==='Por grabar'||o.pr==='Grabado'){o.pr=o.pr==='Por grabar'?'Grabado':'Editado';o.pu='';o.fl='';o.di=diaLibre();return}}
   o.h=val;o.hAt=val?nowAt():'';if(val){const v=videoDeGrabar(o);if(v)v.pr='Grabado'}
 }
 function fromArr(a,i){const o={id:'r'+i};K.forEach((k,j)=>{o[k]=a[j]==null?'':a[j]});o.h=!!o.h;if(!o.tr&&o.cu&&String(o.t).startsWith('🎙️ Pendiente de resumir')){o.tr=o.cu;o.cu=''}return o}
@@ -1005,7 +1007,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-109';
+const APP_VER='v-wiz-110';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -2101,8 +2103,6 @@ function swEnd(e){
     if(io){setTimeout(()=>{const o=S.find(x=>x.id===id);if(o){o.mk=isMk(o)?'':mesKey();persist();render()}},150);return}
     setTimeout(()=>{const o=S.find(x=>x.id===id);
       if(undo){if(o){o.h=false;o.hAt='';persist();render()}return}
-      /* un vídeo ya grabado se desliza para marcarlo como editado */
-      if(o&&o.g==='Redes'&&o.pr==='Grabado'){o.pr='Editado';persist();render();return}
       if(o){completarTarea(o,true);persist();render()}showSwToast(id)},150);
   }else{swReset(d.el)}
 }
