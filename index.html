@@ -731,7 +731,7 @@ function redCard(o){
   const fav=o.pr==='Idea'&&isMk(o)?'<span class="pill favp">Favorita de este mes</span>':'';
   return `<div class="item ${o.h?'done':''}${o.pr==='Idea'&&isMk(o)?' favc':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
     <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>
-    <div class="meta">${fav}${o.pr==='Por grabar'&&o.f==='Reel'?`<label class="pill" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" data-guion="${o.id}" ${hasGuion(o)?'checked':''}>Guion</label>`:''}${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
+    <div class="meta">${fav}${o.pr==='Por grabar'&&sinGuion(o)?`<span class="pill" data-sgon="${o.id}" title="Tocar si ya tiene guion" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>`:''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
 
@@ -1007,7 +1007,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-118';
+const APP_VER='v-wiz-119';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1646,6 +1646,7 @@ function openCtx(id,x,y){
   document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
   {const _e=document.getElementById('ctx');if(_e)_e.innerHTML=noEmo(_e.innerHTML);}
 }
+document.addEventListener('click',e=>{const sg=e.target.closest&&e.target.closest('[data-sgon]');if(!sg)return;e.preventDefault();e.stopPropagation();const o=S.find(x=>x.id===sg.dataset.sgon);if(!o)return;o.sgu='1';persist();render()},true);
 document.addEventListener('change',e=>{const g=e.target.closest&&e.target.closest('[data-guion]');if(!g)return;const o=S.find(x=>x.id===g.dataset.guion);if(!o)return;o.sgu=g.checked?'1':'0';persist();render()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-cxa]');
