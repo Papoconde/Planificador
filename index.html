@@ -714,7 +714,8 @@ function card(o,hora,sinTick,drag){
 }
 /* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
 /* la sección «## 💡 Idea» (contexto de la idea) no cuenta como guion */
-const sinGuion=o=>o.sgu==='1'||o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*(?:💡\s*)?Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
+const hasGuion=o=>o.sgu==='1'?true:o.sgu==='0'?false:!!String(o.cu||'').replace(/(^|\n)##\s*(?:💡\s*)?Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
+const sinGuion=o=>(o.f==='Reel'||o.sgu==='0')&&!hasGuion(o);
 /* dentro de «Por grabar», primero las que no tienen guion */
 /* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
 const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
@@ -729,7 +730,7 @@ function redCard(o){
   const fav=o.pr==='Idea'&&isMk(o)?'<span class="pill favp">Favorita de este mes</span>':'';
   return `<div class="item ${o.h?'done':''}${o.pr==='Idea'&&isMk(o)?' favc':''}" style="border-left:4px solid ${PRC[o.pr]||'#c8c7c3'};display:block">
     <div style="display:flex;align-items:center;gap:10px"><a class="tt" data-open="${o.id}" style="flex:1;min-width:0">${esc(tituloVis(o))}</a>${mk}</div>
-    <div class="meta">${fav}${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
+    <div class="meta">${fav}${o.pr==='Por grabar'&&o.f==='Reel'?`<label class="pill" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" data-guion="${o.id}" ${hasGuion(o)?'checked':''}>Guion</label>`:''}${o.pr==='Por grabar'&&sinGuion(o)?'<span class="pill" style="background:#f6ecd9;color:#8a5a00">Sin guion</span>':''}${sinFecha(o)?'<span class="pill" style="background:#e6f0fb;color:#1a5fb4">Sin fecha</span>':''}${o.f?`<span class="pill">${esc(o.f)}</span>`:''}${o.tv?`<span class="pill">${esc(o.tv)}</span>`:''}${o.pu?`<span class="pill">📅 ${esc(fmtD(o.pu))}</span>`:''}</div>
     <div style="margin-top:8px">${selInl(o,'pr',L.pr)}</div></div>`;
 }
 
@@ -1005,7 +1006,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-115';
+const APP_VER='v-wiz-116';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1640,9 +1641,10 @@ function openCtx(id,x,y){
   const left=Math.max(8,Math.min(x,window.innerWidth-250));
   const top=Math.max(8,Math.min(y,window.innerHeight-300));
   const prs=o.g==='Redes'?`<div class="cxrow">${L.pr.map(p=>`<button class="cxp ${o.pr===p?'on':''}" data-cxa="pr" data-cxv="${p}">${p}</button>`).join('')}</div>`:'';
-  document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${o.g==='Redes'&&o.pr==='Por grabar'?`<button data-cxa="sgu">${o.sgu==='1'?'↩️ Quitar etiqueta Sin guion':'📝 Marcar Sin guion'}</button>`:''}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
   {const _e=document.getElementById('ctx');if(_e)_e.innerHTML=noEmo(_e.innerHTML);}
 }
+document.addEventListener('change',e=>{const g=e.target.closest&&e.target.closest('[data-guion]');if(!g)return;const o=S.find(x=>x.id===g.dataset.guion);if(!o)return;o.sgu=g.checked?'1':'0';persist();render()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-cxa]');
   if(!b){if(!e.target.closest('#ctx'))closeCtx();return}
@@ -1652,7 +1654,6 @@ document.addEventListener('click',e=>{
   const a=b.dataset.cxa;
   if(a==='open')page=o.id;
   else if(a==='done'){completarTarea(o,!o.h)}
-  else if(a==='sgu'){o.sgu=o.sgu==='1'?'':'1'}
   else if(a==='del'){return confirmBorrar(o.t,()=>{S=S.filter(x=>x.id!==id);if(page===id)page=null;persist();render()})}
   else if(a==='pr'){const _prev=o.pr;o.pr=b.dataset.cxv;if(o.pr==='Subido'){o.h=true;};if(o.pr==='Por grabar'&&_prev==='Idea')askId=o.id}
   persist();render();
