@@ -987,7 +987,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-104';
+const APP_VER='v-wiz-105';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1783,8 +1783,11 @@ const SB_URL='https://yiwohanhksrlyfigztuc.supabase.co';
 const SB_KEY='sb_publishable_kTxOwyDJMoncWgtUBGhdFQ_2sfaKmjj';
 let sb=null,sbUser=null,sbTimer=null,lastSaved='';
 let sbBusy=false;const sentJ=[];
+/* forma canónica del estado: la base de datos devuelve las claves en otro orden y la comparación fallaba */
+const stab=v=>Array.isArray(v)?'['+v.map(stab).join(',')+']':(v&&typeof v==='object')?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const canon=x=>stab({rows:x.rows,bias:x.bias??null});
 function sbSave(data){
-  const json=JSON.stringify(data);lastSaved=json;sbBusy=true;
+  const json=canon(data);lastSaved=json;sbBusy=true;
   clearTimeout(sbTimer);
   sbTimer=setTimeout(()=>{
     sentJ.push(json);if(sentJ.length>25)sentJ.shift();
@@ -1871,11 +1874,11 @@ async function afterLogin(){
   render();
   sb.channel('planner').on('postgres_changes',{event:'*',schema:'public',table:'planner_state'},payload=>{
     const d=payload.new&&payload.new.data;
-    if(!d||!Array.isArray(d.rows)||JSON.stringify(d)===lastSaved)return;
+    if(!d||!Array.isArray(d.rows)||canon(d)===lastSaved)return;
     /* un guardado propio aún no confirmado: su eco anterior devolvería las tarjetas a su sitio */
     if(sbBusy)return;
     /* ecos de guardados nuestros anteriores que llegan tarde: no deben volver a poner el estado viejo */
-    if(sentJ.includes(JSON.stringify(d)))return;
+    if(sentJ.includes(canon(d)))return;
     /* mientras se escribe no se toca nada (repintar cierra el teclado); se aplica al salir del campo */
     if(editandoTexto()){remotoPendiente=d;return}
     aplicarRemoto(d);
