@@ -884,12 +884,12 @@ function agendaHtml(){
   const _dl=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return `<div class="grp" style="margin-top:18px">${(_dl.charAt(0).toUpperCase()+_dl.slice(1)).replace(' De ',' de ')} <button class="btn" style="margin-left:auto" data-newday="${selDay}">＋ tarea</button></div>`+(calG==='Todos'?GCAL:[]).filter(e=>e.d===selDay).map(e=>`<div class="gev" style="margin-top:8px">📅 ${esc(e.t)} <span>${esc(e.h)}</span></div>`).join('')+(list.map(o=>card(o,false,false,true)).join('')||'<p class="mut">Nada este día.</p>');
 }
 let soloMesSub=false;
-/* columna Subido: una sola lista en orden de fecha de publicación (subidos y programados).
-   Por defecto, los del último mes en adelante; con «Solo este mes», solo los del mes actual */
+/* columna Subido: solo vídeos ya subidos, en orden de fecha de publicación (sin duplicar los que están en otra columna).
+   Por defecto, los del último mes; con «Solo este mes», solo los del mes actual */
 function subColHtml(redes){
   const mes=ymd(hoyD).slice(0,7);
   const hace=new Date(hoyD);hace.setDate(hace.getDate()-30);const desde=ymd(hace);
-  const lista=redes.filter(o=>o.pr!=='Idea'&&o.pu&&(soloMesSub?o.pu.slice(0,7)===mes:o.pu.slice(0,10)>=desde)).sort((a,b)=>(a.pu||'').localeCompare(b.pu||''));
+  const lista=redes.filter(o=>o.pr==='Subido'&&o.pu&&(soloMesSub?o.pu.slice(0,7)===mes:o.pu.slice(0,10)>=desde)).sort((a,b)=>(a.pu||'').localeCompare(b.pu||''));
   return `<div class="col" data-drop="Subido"><h4><span>Subido</span><span style="display:flex;gap:6px;align-items:center"><button class="btn ${soloMesSub?'on':''}" data-solo-mes style="font-size:11px;padding:3px 8px">📅 Solo este mes</button><span class="mut">${lista.length}</span></span></h4>${lista.map(o=>`<div draggable="true" data-drag="${o.id}" style="cursor:grab">${redCard(o)}</div>`).join('')}</div>`;
 }
 function redesHtml(){
@@ -1020,7 +1020,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-123';
+const APP_VER='v-wiz-124';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
