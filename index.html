@@ -618,7 +618,7 @@ body.dark .qsearch{background:#232323;border-color:#333;color:#e8e6e1}
 <script>
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('textarea,input,[contenteditable]'))e.preventDefault()});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest||!e.target.closest('textarea,input,[contenteditable]'))e.preventDefault()});
-const K=['t','h','g','sg','a','p','ty','pr','e','f','tv','hs','du','fr','d','n','fl','di','pu','cu','tr','hAt','urg','mk'];
+const K=['t','h','g','sg','a','p','ty','pr','e','f','tv','hs','du','fr','d','n','fl','di','pu','cu','tr','hAt','urg','mk','sgu'];
 const L={g:['Universidad','Redes','Personal','WithDesign'],sg:['🎬 Vídeos','📌 Otros','🖌️ Diseño'],a:['Inglés','Proyecto I','Infografía','Diseño crítico','Cultura visual'],p:['Alta','Media','Baja'],ty:['Obligatorio','⏩ Adelanto','Opcional','Entrega'],pr:['Idea','Por grabar','Grabado','Editado','Subido'],e:['Sin estado','Sin empezar','En curso','Listo'],f:['Reel','Carrusel'],tv:['Logo / curiosidad','Rebrand','Tipografía','Opinión','Reto','Personal']};
 const PROPS=[
  {k:'t',l:'Tarea',type:'text'},{k:'h',l:'Hecho',type:'check'},
@@ -714,7 +714,7 @@ function card(o,hora,sinTick,drag){
 }
 /* Condición de guion: solo reels ya en Por grabar sin texto en su página; al escribir el guion, desaparece sola */
 /* la sección «## 💡 Idea» (contexto de la idea) no cuenta como guion */
-const sinGuion=o=>o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*(?:💡\s*)?Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
+const sinGuion=o=>o.sgu==='1'||o.f==='Reel'&&!String(o.cu||'').replace(/(^|\n)##\s*(?:💡\s*)?Idea[^\n]*\n[\s\S]*?(?=\n##\s|$)/g,'').trim();
 /* dentro de «Por grabar», primero las que no tienen guion */
 /* carrusel o reel sin fecha de publicación: se marca «Sin fecha» y va primero para planificar */
 const sinFecha=o=>!!o.f&&!o.pu&&o.pr!=='Idea'&&o.pr!=='Subido';
@@ -1005,7 +1005,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-114';
+const APP_VER='v-wiz-115';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1640,7 +1640,7 @@ function openCtx(id,x,y){
   const left=Math.max(8,Math.min(x,window.innerWidth-250));
   const top=Math.max(8,Math.min(y,window.innerHeight-300));
   const prs=o.g==='Redes'?`<div class="cxrow">${L.pr.map(p=>`<button class="cxp ${o.pr===p?'on':''}" data-cxa="pr" data-cxv="${p}">${p}</button>`).join('')}</div>`:'';
-  document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${o.g==='Redes'&&o.pr==='Por grabar'?`<button data-cxa="sgu">${o.sgu==='1'?'↩️ Quitar etiqueta Sin guion':'📝 Marcar Sin guion'}</button>`:''}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
   {const _e=document.getElementById('ctx');if(_e)_e.innerHTML=noEmo(_e.innerHTML);}
 }
 document.addEventListener('click',e=>{
@@ -1652,6 +1652,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.cxa;
   if(a==='open')page=o.id;
   else if(a==='done'){completarTarea(o,!o.h)}
+  else if(a==='sgu'){o.sgu=o.sgu==='1'?'':'1'}
   else if(a==='del'){return confirmBorrar(o.t,()=>{S=S.filter(x=>x.id!==id);if(page===id)page=null;persist();render()})}
   else if(a==='pr'){const _prev=o.pr;o.pr=b.dataset.cxv;if(o.pr==='Subido'){o.h=true;};if(o.pr==='Por grabar'&&_prev==='Idea')askId=o.id}
   persist();render();
