@@ -883,15 +883,28 @@ function agendaHtml(){
   const d=new Date(selDay+'T12:00:00');
   const _dl=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return `<div class="grp" style="margin-top:18px">${(_dl.charAt(0).toUpperCase()+_dl.slice(1)).replace(' De ',' de ')} <button class="btn" style="margin-left:auto" data-newday="${selDay}">＋ tarea</button></div>`+(calG==='Todos'?GCAL:[]).filter(e=>e.d===selDay).map(e=>`<div class="gev" style="margin-top:8px">📅 ${esc(e.t)} <span>${esc(e.h)}</span></div>`).join('')+(list.map(o=>card(o,false,false,true)).join('')||'<p class="mut">Nada este día.</p>');
 }
+let soloMesSub=false;
+/* columna Subido: vídeos subidos (más recientes primero) y, debajo, los programados para subir (más próximos primero) */
+function subColHtml(redes){
+  const mes=ymd(hoyD).slice(0,7);
+  const enMes=o=>!soloMesSub||(o.pu||'').slice(0,7)===mes;
+  const subidos=redes.filter(o=>o.pr==='Subido'&&enMes(o)).sort((a,b)=>(b.pu||'').localeCompare(a.pu||''));
+  const prog=S.filter(o=>o.g==='Redes'&&o.pu&&o.pr!=='Subido'&&o.pr!=='Idea'&&enMes(o)).sort((a,b)=>(a.pu||'').localeCompare(b.pu||''));
+  const card1=o=>`<div draggable="true" data-drag="${o.id}" style="cursor:grab">${redCard(o)}</div>`;
+  const cuerpo=(subidos.length?`<div class="grp"><span class="dot" style="background:${PRC.Subido}"></span>Subidos <span class="mut">${subidos.length}</span></div>`+subidos.map(card1).join(''):'')+
+    (prog.length?`<div class="grp"><span class="dot" style="background:${PRC.Editado}"></span>Programados para subir <span class="mut">${prog.length}</span></div>`+prog.map(card1).join(''):'');
+  return `<div class="col" data-drop="Subido"><h4><span>Subido</span><span style="display:flex;gap:6px;align-items:center"><span class="mut">${subidos.length+prog.length}</span></span></h4>${cuerpo}</div>`;
+}
 function redesHtml(){
   const redes=S.filter(o=>o.g==='Redes'&&(!o.h||o.pr==='Subido'));
-  const tabs=`<div style="display:flex;gap:6px;margin:4px 0 16px"><button class="btn ${redesView==='tablero'?'on':''}" data-rv="tablero">▦ Tablero</button><button class="btn ${redesView==='tabla'?'on':''}" data-rv="tabla">☰ Tabla</button><button class="btn ${showIdeas?'on':''}" data-toggle-ideas>💡 ${showIdeas?'Ocultar ideas':'Mostrar ideas'}</button><button class="btn ${soloSinGuion?'on':''}" data-sin-guion>✍️ Sin guion (${redes.filter(o=>o.pr==='Por grabar'&&sinGuion(o)).length})</button></div>`;
+  const tabs=`<div style="display:flex;gap:6px;margin:4px 0 16px"><button class="btn ${redesView==='tablero'?'on':''}" data-rv="tablero">▦ Tablero</button><button class="btn ${redesView==='tabla'?'on':''}" data-rv="tabla">☰ Tabla</button><button class="btn ${showIdeas?'on':''}" data-toggle-ideas>💡 ${showIdeas?'Ocultar ideas':'Mostrar ideas'}</button><button class="btn ${soloMesSub?'on':''}" data-solo-mes>📅 Solo este mes</button><button class="btn ${soloSinGuion?'on':''}" data-sin-guion>✍️ Sin guion (${redes.filter(o=>o.pr==='Por grabar'&&sinGuion(o)).length})</button></div>`;
   let body;
   if(redesView==='tabla'){
     body=`<div class="thead"><span>Tarea</span><span>Progreso</span><span>Formato</span><span>Publicación</span></div>`+
       (L.pr.filter(p=>showIdeas||p!=='Idea').map(p=>{const rs=ordRedes(redes.filter(o=>o.pr===p),p);if(!rs.length)return '';return `<div class="grp"><span class="dot" style="background:${PRC[p]}"></span>${PRI[p]} ${p} <span class="mut">${rs.length}</span></div>`+rs.map(o=>`<div class="trow" style="border-left:4px solid ${PRC[p]}"><a class="tt" data-open="${o.id}">${esc(o.t||'Sin título')}</a><div>${selInl(o,'pr',L.pr)}</div><div>${o.f?`<span class="pill">${esc(o.f)}</span>`:'<span class="mut">—</span>'}</div><div class="mut">${esc(fmtD(o.pu))||'—'}</div></div>`).join('')}).join('')||'<p class="mut">Sin vídeos.</p>');
   } else {
     body=`<div class="kanban">${L.pr.map(col=>{
+      if(col==='Subido')return subColHtml(redes);
       let items=ordRedes(redes.filter(o=>o.pr===col && (col!=='Subido'||(o.pu&&o.pu.slice(0,7)===ymd(hoyD).slice(0,7)))).sort((a,b)=>col==='Subido'?(b.pu||'').localeCompare(a.pu||''):0),col);
       if(col==='Por grabar'&&soloSinGuion)items=items.filter(sinGuion);
       if(col==='Idea'&&!showIdeas)return '';
@@ -1010,7 +1023,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-121';
+const APP_VER='v-wiz-122';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1603,6 +1616,7 @@ fbar.addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!b)re
 document.addEventListener('click',e=>{const v=e.target.closest('[data-bodyedit]');if(!v||e.target.closest('summary')||e.target.closest('a'))return;if(String(window.getSelection())!=='')return;bodyEdit=true;render();const ta=document.querySelector('.pbody');if(ta){ta.focus()}});
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pbody')&&bodyEdit){setTimeout(()=>{if(fbarDown)return;const a=document.activeElement;if(a&&a.dataset&&a.dataset.ed)return;bodyEdit=false;render()},200)}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-pedit]'))return;pEdit=!pEdit;render()});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-solo-mes]'))return;soloMesSub=!soloMesSub;render()});
 /* compartir la página de esta tarea tal cual se ve en la app: un archivo HTML que se abre en el navegador y se puede bajar entero */
 function tareaArchivo(o){
   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
