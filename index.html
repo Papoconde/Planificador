@@ -925,7 +925,8 @@ let compP='all',compN=3;
 function inPeriod(o){if(compP==='all')return true;const d=(o.pu||o.di||o.fl||'').slice(0,10);if(!d)return false;if(compP==='mes')return d.slice(0,7)===ymd(hoyD).slice(0,7);const c=new Date(hoyD);c.setMonth(c.getMonth()-compN);return d>=ymd(c)&&d<=ymd(hoyD)}
 function nowAt(){const n=new Date(),z=x=>String(x).padStart(2,'0');return ymd(hoyD)+' '+z(n.getHours())+':'+z(n.getMinutes())+':'+z(n.getSeconds())}
 function completadoHtml(){
-  const done=S.filter(o=>o.h&&inPeriod(o)&&qOk(o,'done'));
+  /* una idea de Redes que nunca se hizo no cuenta como completada, aunque tenga la marca de hecha */
+  const done=S.filter(o=>o.h&&!(o.g==='Redes'&&o.pr==='Idea')&&inPeriod(o)&&qOk(o,'done'));
   const byRecC=compO==='completado'?((a,b)=>(b.hAt||b.pu||b.di||b.fl||'').localeCompare(a.hAt||a.pu||a.di||a.fl||'')):((a,b)=>(b.pu||b.di||b.fl||'').localeCompare(a.pu||a.di||a.fl||''));
   const tabsDef=[['__all','Todas',done.length],...Object.keys(GC).map(g=>[g,({Universidad:'Uni',WithDesign:'Diseño'})[g]||g,done.filter(o=>o.g===g).length])];
   const tabs=`<div class="seg" id="seg"><div class="segind" id="segind"></div>${tabsDef.map(([k,l,n])=>`<button class="segb ${compG===k?'on':''}" data-cg="${k}">${k!=='__all'?`<span class="dot" style="background:${gc(k)};display:inline-block;margin-right:4px"></span>`:''}${l}<span class="segn">${n}</span></button>`).join('')}</div>`;
@@ -1020,7 +1021,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-126';
+const APP_VER='v-wiz-127';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
