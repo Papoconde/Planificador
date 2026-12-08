@@ -1021,7 +1021,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-140';
+const APP_VER='v-wiz-141';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1122,7 +1122,7 @@ function propRow(o,p){
   if(p.type==='check')ctl=`<input type="checkbox" data-pf="h" data-pid="${id}" ${o.h?'checked':''} style="width:18px;height:18px">`;
   else if(p.type==='guion')ctl=`<input type="checkbox" data-guion="${id}" ${hasGuion(o)?'checked':''} style="width:18px;height:18px">`;
   else if(p.type==='sel')ctl=`<select data-pf="${p.k}" data-pid="${id}"><option value="">—</option>${opts(L[p.k],o[p.k]||'')}</select>`;
-  else if(p.type==='date')ctl=`<input type="date" data-pf="${p.k}" data-pid="${id}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31" value="${esc((o[p.k]||'').slice(0,10))}"> <button class="btn" style="font-size:12px;padding:4px 9px" data-pclear="${p.k}" data-pid="${id}">Sin fecha</button>`;
+  else if(p.type==='date')ctl=`<div style="display:flex;gap:8px;align-items:stretch;width:100%"><input type="date" data-pf="${p.k}" data-pid="${id}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31" value="${esc((o[p.k]||'').slice(0,10))}" style="flex:2;min-width:0;width:100%;box-sizing:border-box"><button class="btn" style="flex:1;min-width:0;font-size:12px;padding:4px 6px" data-pclear="${p.k}" data-pid="${id}">Sin fecha</button></div>`;
   else if(p.k==='fr')ctl=frCtl(o,id);
   else if(p.type==='area')ctl=`<textarea rows="2" data-pf="${p.k}" data-pid="${id}">${esc(o[p.k]||'')}</textarea>`;
   else ctl=`<input type="text" data-pf="${p.k}" data-pid="${id}" value="${esc(o[p.k]||'')}">`;
@@ -1426,6 +1426,8 @@ function openDatePick(id,campo){
   try{inp.showPicker()}catch(err){inp.focus()}
 }
 document.addEventListener('click',e=>{const mb=e.target.closest&&e.target.closest('[data-mk]');if(!mb)return;e.preventDefault();e.stopPropagation();const o=S.find(x=>x.id===mb.dataset.mk);if(!o)return;o.mk=isMk(o)?'':mesKey();persist();render()},true);
+/* el campo oculto del calendario no debe quedarse tapando otros botones */
+document.addEventListener('pointerdown',e=>{document.querySelectorAll('input[type=date][style*="fixed"]').forEach(i=>{if(i!==e.target)i.remove()})},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-dpick]');if(!b)return;
   e.preventDefault();e.stopPropagation();openDatePick(b.dataset.dpick);
@@ -1443,6 +1445,7 @@ document.addEventListener('click',e=>{
   const aplicaFecha=()=>{if(!inp.value)return;o.pu=inp.value+(o.pu&&o.pu.length>10?o.pu.slice(10):' 12:00');persist();render()};
   inp.addEventListener('input',aplicaFecha);inp.addEventListener('change',aplicaFecha);
   setTimeout(()=>inp.remove(),60000);
+  inp.addEventListener('change',()=>setTimeout(()=>inp.remove(),400));
   inp.focus();
   try{inp.showPicker()}catch(err){inp.click()}
 },true);
