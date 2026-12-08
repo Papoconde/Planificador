@@ -1021,7 +1021,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-136';
+const APP_VER='v-wiz-137';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1432,7 +1432,16 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-dpick-pu]');if(!b)return;
-  e.preventDefault();e.stopPropagation();openDatePick(b.dataset.dpickPu,'pu');
+  e.preventDefault();e.stopPropagation();
+  /* abre el calendario nativo directamente, sin pestaña intermedia */
+  const o=S.find(x=>x.id===b.dataset.dpickPu);if(!o)return;
+  const inp=document.createElement('input');inp.type='date';inp.value=(o.pu||'').slice(0,10);
+  inp.min=new Date().getFullYear()+'-01-01';inp.max=(new Date().getFullYear()+1)+'-12-31';
+  inp.style.cssText='position:fixed;left:'+(e.clientX||10)+'px;top:'+(e.clientY||10)+'px;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none';
+  document.body.appendChild(inp);
+  inp.addEventListener('change',()=>{if(inp.value){o.pu=inp.value+(o.pu&&o.pu.length>10?o.pu.slice(10):' 12:00');persist();render()}inp.remove()});
+  inp.addEventListener('blur',()=>setTimeout(()=>inp.remove(),400));
+  try{inp.showPicker()}catch(err){inp.focus();inp.click()}
 },true);
 
 /* gesto de volver: deslizar hacia la derecha en cualquier parte de la pantalla, cuando hay un «Volver».
