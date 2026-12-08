@@ -1021,7 +1021,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-138';
+const APP_VER='v-wiz-139';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1122,7 +1122,7 @@ function propRow(o,p){
   if(p.type==='check')ctl=`<input type="checkbox" data-pf="h" data-pid="${id}" ${o.h?'checked':''} style="width:18px;height:18px">`;
   else if(p.type==='guion')ctl=`<input type="checkbox" data-guion="${id}" ${hasGuion(o)?'checked':''} style="width:18px;height:18px">`;
   else if(p.type==='sel')ctl=`<select data-pf="${p.k}" data-pid="${id}"><option value="">—</option>${opts(L[p.k],o[p.k]||'')}</select>`;
-  else if(p.type==='date')ctl=`<input type="date" data-pf="${p.k}" data-pid="${id}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31" value="${esc((o[p.k]||'').slice(0,10))}">`;
+  else if(p.type==='date')ctl=`<input type="date" data-pf="${p.k}" data-pid="${id}" min="${new Date().getFullYear()}-01-01" max="${new Date().getFullYear()+1}-12-31" value="${esc((o[p.k]||'').slice(0,10))}"> <button class="btn" style="font-size:12px;padding:4px 9px" data-pclear="${p.k}" data-pid="${id}">Sin fecha</button>`;
   else if(p.k==='fr')ctl=frCtl(o,id);
   else if(p.type==='area')ctl=`<textarea rows="2" data-pf="${p.k}" data-pid="${id}">${esc(o[p.k]||'')}</textarea>`;
   else ctl=`<input type="text" data-pf="${p.k}" data-pid="${id}" value="${esc(o[p.k]||'')}">`;
@@ -1676,6 +1676,7 @@ function openCtx(id,x,y){
   document.body.insertAdjacentHTML('beforeend',`<div class="ctx" id="ctx" data-cxid="${id}" style="left:${left}px;top:${top}px"><button data-cxa="open">📂 Abrir</button>${o.pr==='Idea'&&!o.h?'':`<button data-cxa="done">${o.h?'↩️ Desmarcar':'✅ Marcar como hecha'}</button>`}${prs}<button data-cxa="del" class="cxdel">🗑️ Borrar</button></div>`);
   {const _e=document.getElementById('ctx');if(_e)_e.innerHTML=noEmo(_e.innerHTML);}
 }
+document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closest('[data-pclear]');if(!pc)return;e.preventDefault();e.stopPropagation();const o=S.find(x=>x.id===pc.dataset.pid);if(!o)return;const k=pc.dataset.pclear;o[k]='';if(k==='di')o.fl='';persist();render()},true);
 document.addEventListener('click',e=>{const sg=e.target.closest&&e.target.closest('[data-sgon]');if(!sg)return;e.preventDefault();e.stopPropagation();const o=S.find(x=>x.id===sg.dataset.sgon);if(!o)return;o.sgu='1';persist();render()},true);
 document.addEventListener('change',e=>{const g=e.target.closest&&e.target.closest('[data-guion]');if(!g)return;const o=S.find(x=>x.id===g.dataset.guion);if(!o)return;o.sgu=g.checked?'1':'0';persist();render()});
 document.addEventListener('click',e=>{
