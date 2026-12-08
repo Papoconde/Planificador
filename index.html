@@ -837,8 +837,8 @@ function calPickHtml(){
   const meses=MESES_C.map((n,i)=>`<button class="btn calpk-m${calPickY===calY&&i===calM?' on':''}${calPickY===hoy.getFullYear()&&i===hoy.getMonth()?' hoym':''}" data-pickm="${i}">${n}</button>`).join('');
   return `<h1>📆 Calendario</h1><div class="calpk"><div class="calpk-y"><button class="btn" data-pickyr="-1">‹</button><b>${calPickY}</b><button class="btn" data-pickyr="1">›</button></div><div class="calpk-g">${meses}</div><div style="text-align:center;margin-top:16px"><button class="btn" data-calpick="1">Volver al calendario</button></div></div>`;
 }
-/* en el calendario Inglés sale en azul de Universidad (en las tarjetas conserva su rojo) */
-const calCol=o=>o.a==='Inglés'?gc('Universidad'):ccol(o);
+/* el calendario usa el mismo color que la tarjeta (Inglés en rojo) */
+const calCol=o=>ccol(o);
 function calHtml(){
   if(calPick)return calPickHtml();
   const first=new Date(calY,calM,1), off=(first.getDay()+6)%7, days=new Date(calY,calM+1,0).getDate();
@@ -1023,7 +1023,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-142';
+const APP_VER='v-wiz-143';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
