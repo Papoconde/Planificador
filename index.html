@@ -863,7 +863,7 @@ function calHtml(){
     rows.forEach(o=>{
       const esRed=o.g==='Redes', pubEtapa=esRed&&o.pr==='Subido';
       const puKey=(o.pu||'').slice(0,10)===key, diKey=(o.di||o.fl||'').slice(0,10)===key;
-      if(pubEtapa){if(puKey)ent.push({o,pub:true});else if(diKey)ent.push({o,pub:false});return}
+      if(pubEtapa){if(puKey)ent.push({o,pub:true});return}
       if(esRed){if(diKey)ent.push({o,pub:false});else if(puKey)ent.push({o,pub:false});return}
       if(diKey)ent.push({o,pub:false});
     });
@@ -1030,7 +1030,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-152';
+const APP_VER='v-wiz-153';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
