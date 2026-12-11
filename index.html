@@ -1030,7 +1030,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-154';
+const APP_VER='v-wiz-155';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1313,7 +1313,7 @@ document.addEventListener('touchmove',e=>{
 document.addEventListener('dragstart',e=>{if(typeof tdrag!=='undefined'&&tdrag&&e.target.closest&&e.target.closest('[data-drag]')){e.preventDefault()}});
 document.addEventListener('contextmenu',e=>{if((wdT&&wdT.lift)||(e.target.closest&&e.target.closest('[data-wdrag]')))e.preventDefault()});
 /* arrastrar una pastilla o tarjeta no selecciona su texto; el resto de la página sí se puede seleccionar */
-document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-wdrag],[data-drag]'))e.preventDefault()});
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-wdrag]'))e.preventDefault()});
 document.addEventListener('pointerup',wdEnd);
 /* cuando vuelve a quedar un solo dedo (el otro desplazaba la lista), la copia sigue al dedo sin saltos */
 document.addEventListener('touchmove',e=>{if(wdT&&wdT.cancelled&&e.touches.length===1){wdT.cx=e.touches[0].clientX;wdT.cy=e.touches[0].clientY;if(wdT.lift)wdGhostMove(wdT.cx,wdT.cy)}if(typeof tdrag!=='undefined'&&tdrag&&tdrag.cancelled&&e.touches.length===1){tdrag.cx=e.touches[0].clientX;tdrag.cy=e.touches[0].clientY;if(tdrag.on)wdGhostMove(tdrag.cx,tdrag.cy)}},{passive:true});
