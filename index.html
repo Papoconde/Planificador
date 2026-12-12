@@ -1030,7 +1030,7 @@ function almacenamientoKB(){
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);bytes+=(key.length+(localStorage.getItem(key)||'').length)*2}}catch(e){}
   return bytes/1024;
 }
-const APP_VER='v-wiz-155';
+const APP_VER='v-wiz-156';
 function ajustesHtml(){
   const perf=perfilCfg();
   const kb=almacenamientoKB(), cuota=5*1024, libre=Math.max(0,cuota-kb), pctU=Math.max(0,Math.min(100,Math.round(kb/cuota*100)));
@@ -1331,7 +1331,7 @@ function confirmBorrar(t,onOk){
 function fitPT(el){if(!el)return;el.style.height='auto';el.style.height=el.scrollHeight+'px'}
 /* tareas de semanas anteriores sin hacer: al empezar la semana pasan a su lunes con prioridad máxima */
 /* fecha límite ya pasada y sin hacer */
-const vencida=o=>!o.h&&!!o.fl&&o.fl.slice(0,10)<ymd(hoyD);
+const vencida=o=>{const d=refDia(o);return !o.h&&!!d&&d.slice(0,10)<ymd(hoyD)};
 function vencHtml(){
   const n=S.filter(vencida).length;
   if(!n)return '';
